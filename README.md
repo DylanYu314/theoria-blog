@@ -1,45 +1,61 @@
+<div align="center">
+
 # Theoria
 
-A blog for one person, on your own server. You write in the browser, press **Publish**, and
-the post is live a moment later: nothing is rebuilt and nothing is redeployed.
+**A blog for one person, on your own server.**<br>
+Write in the browser, press Publish, and it is live. Nothing is rebuilt.
 
-I built it for [blog.dlany.uk](https://blog.dlany.uk), which runs exactly this code.
+[![ci](https://github.com/DylanYu314/theoria-blog/actions/workflows/ci.yml/badge.svg)](https://github.com/DylanYu314/theoria-blog/actions/workflows/ci.yml)
+[![image](https://github.com/DylanYu314/theoria-blog/actions/workflows/image.yml/badge.svg)](https://github.com/DylanYu314/theoria-blog/actions/workflows/image.yml)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-1d4ed8)](LICENSE)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-1c1c1c?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-one_file-003b57?logo=sqlite)
 
-![A post](assets/readme/post.png)
+[See it live](https://blog.dlany.uk) ·
+[Quick start](#quick-start) ·
+[Put it on a server](#put-it-on-a-server) ·
+[How it works](#how-it-works) ·
+[What was built, and when](HISTORY.md)
 
-**Writing.** A rich editor with tables, callouts, maths, code, link cards, YouTube videos and
-images you can resize and align. Drafts save themselves. Posts can be scheduled, every
-published version is kept, and Markdown goes in and out.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/post-dark.png">
+  <img src="assets/readme/post-light.png" alt="A post, with maths, a note and code" width="820">
+</picture>
 
-**Reading.** Light and dark, a table of contents, an archive, folders, tags, categories, and
-search that works for English and Chinese. RSS, Atom, a sitemap, and a card for each post
-when somebody shares it.
+</div>
 
-**Two languages.** The site is in English and Chinese. DeepL can draft the translation of a
-post, and nobody sees it until you have read it.
+## What you get
 
-**Private by design.** No cookies for readers, no third-party scripts, no fonts from
-somewhere else. Views and likes are counted without knowing who anybody is. You sign in with
-a passkey, so there is no password to steal.
+| | |
+|---|---|
+| ✍️ **Writing** | Tables, notes, maths, code, link cards, YouTube, and pictures you can resize. Drafts save themselves, posts can be scheduled, and an older version can be put back. Markdown in and out |
+| 📖 **Reading** | Light and dark, a table of contents, folders, tags, an archive, RSS and Atom, and a card for each post when it is shared |
+| 🔎 **Search** | Built in, and it works in English and Chinese |
+| 🌏 **Two languages** | DeepL drafts the translation. Nobody sees it until you have read it |
+| 🔒 **Private** | No cookies for readers and no third-party scripts. Views and likes are counted without knowing who anybody is |
+| 🔑 **No password** | You sign in with a passkey, so there is nothing to steal or forget |
+| 💾 **Backed up** | Every change is copied as you make it, and a whole copy is kept each day for 30 days |
+| 🪶 **Small** | One container under 384 MB, and one database file |
 
-**Small.** One container under 384 MB, one SQLite file. Changes are copied to storage as you
-make them, and a whole copy is kept every day.
+<table>
+<tr>
+<td width="50%"><img src="assets/readme/editor.png" alt="The editor"></td>
+<td width="50%"><img src="assets/readme/home.png" alt="The home page"></td>
+</tr>
+<tr>
+<td align="center">The editor</td>
+<td align="center">The home page</td>
+</tr>
+</table>
 
-## What it does not do
+## Quick start
 
-- One author. No accounts, comments, or newsletter.
-- English and Chinese only. The words are in `src/i18n/words.ts`, but a third language is
-  more work than a third list of words.
-- **Pictures, thumbnails and backups need a [Cloudflare R2](https://developers.cloudflare.com/r2/)
-  account.** The free amount is plenty. Without one, everything else works.
-- No themes and no plugins. You change it by changing the code.
-
-## Try it on your computer
-
-You need Node 22 or newer and **npm 11**. ⚠️ Node 22 comes with npm 10, which fails here with
-`Cannot read properties of null (reading 'edgesOut')`.
+You need **Node 22** or newer and **npm 11**.
 
 ```bash
+git clone https://github.com/DylanYu314/theoria-blog.git
+cd theoria-blog
 npm install -g npm@11.19.1      # only if `npm -v` says 10
 npm ci
 export DATABASE_URL="$PWD/data/blog.dev.db"
@@ -51,8 +67,35 @@ npm run dev
 Open <http://localhost:3000/dev-sign-in> in Chrome or Firefox. It signs you in and takes you
 to your posts. That page exists only in development.
 
-⚠️ When you publish here, the editor says that the cache was not purged. There is no cache on
-your computer, so that is expected: the post is live.
+> [!NOTE]
+> When you publish here, the editor says that the cache was not purged. There is no cache on
+> your computer, so that is expected: the post is live.
+
+> [!WARNING]
+> npm 10, which comes with Node 22, fails here with
+> `Cannot read properties of null (reading 'edgesOut')`. That is what the npm line is for.
+
+## How it works
+
+```mermaid
+flowchart LR
+  you([You]) -->|write and publish| app
+  reader([A reader]) --> cache[Cloudflare<br>optional] --> app[Theoria<br>one container]
+  app <--> db[(SQLite<br>one file)]
+  db -->|every change, and a daily copy| r2[(Cloudflare R2<br>optional)]
+  you -->|pictures go straight there| r2
+```
+
+A post is a row in the database, and its page is made from that row. That is why publishing
+takes a moment and never a build. The reasons behind each choice are written down:
+
+| | |
+|---|---|
+| [The architecture](docs/adr/0001-architecture.md) | why posts live in a database, and why publishing never rebuilds |
+| [The parts](docs/adr/0002-stack.md) | what it is made of, and where I did not take the newest version |
+| [The colours](docs/adr/0003-generated-palette.md) | any colour you like, under a strict security policy |
+| [Tags and folders](docs/adr/0004-taxonomy.md) | how posts are organised |
+| [Translation](docs/adr/0005-translation.md) | a machine drafts, a person publishes |
 
 ## Make it yours
 
@@ -71,6 +114,11 @@ or can reach my site, so all of this is yours to fill in.
 was made on, and changing it later locks you out.
 
 ## Put it on a server
+
+<details>
+<summary><b>The six steps</b></summary>
+
+<br>
 
 You need a server with Docker, and a domain that points to it. The image is built by GitHub,
 so the server can be small.
@@ -133,7 +181,12 @@ is on purpose, so a stranger cannot tell where the admin is.
 docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
 ```
 
-## Pictures, backups, translation
+</details>
+
+<details>
+<summary><b>Pictures, backups, translation, and Cloudflare's cache</b></summary>
+
+<br>
 
 All of them are off until their lines in `.env.prod` are filled in. That file says what each
 line is for.
@@ -156,24 +209,53 @@ line is for.
 - **Cloudflare's cache:** with your zone's id and a token that can only purge, a published
   post replaces the cached page at once.
 
-## Working on it
+</details>
+
+## What it does not do
+
+- One author. No accounts, comments, or newsletter.
+- English and Chinese only. The words are in `src/i18n/words.ts`, but a third language is
+  more work than a third list of words.
+- **Pictures, thumbnails and backups need a [Cloudflare R2](https://developers.cloudflare.com/r2/)
+  account.** The free amount is plenty. Without one, everything else works.
+- No themes and no plugins. You change it by changing the code.
+
+## How it was built
+
+This is the public copy of a private repo. The work happened there, one issue and one pull
+request at a time, and its history stays private because it describes a real server. So this
+repo has few commits, and these are the real numbers:
+
+| Commits | Pull requests merged | Lines of code | Lines of tests | From | To |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| **227** | **219** | **31365** | **29126** | 2026-09-14 | 2026-12-22 |
+
+**[Everything that was built, and when →](HISTORY.md)**
+
+A check that has never failed proves nothing, so I break mine on purpose to see them go red.
+Six guards stand in front of every release. Each refuses:
+
+| | |
+|---|---|
+| 1 | a site that needs a rebuild to publish |
+| 2 | an admin page a stranger can open |
+| 3 | a page that contacts anybody the privacy policy does not name |
+| 4 | a container that could disturb its neighbours |
+| 5 | the development sign-in, in a real build |
+| 6 | a secret in what was built |
 
 ```bash
 npm run lint && npm run typecheck && npm run test && npm run build
 ```
 
-Why it is made this way: [the architecture](docs/adr/0001-architecture.md),
-[the parts](docs/adr/0002-stack.md), [the colours](docs/adr/0003-generated-palette.md),
-[tags and folders](docs/adr/0004-taxonomy.md), [translation](docs/adr/0005-translation.md).
-
-Comments mention numbers such as `#251`, and a neighbour called MiO. The numbers are issues
-in the private repo this is copied from. MiO is another project of mine on the same server,
-and it is why the blog is so careful about memory and ports.
+Comments mention numbers such as `#251`, and a neighbour called MiO. The numbers are issues in
+the private repo. MiO is another project of mine on the same server, and it is why the blog is
+so careful about memory and ports.
 
 I write this for my own site. You are welcome to copy it and change it. I may not answer
 requests.
 
 ## Licence
 
-The code is MIT: see [LICENSE](LICENSE). My posts and pictures are not in this repo, and they
-are © Dylan Yu, all rights reserved.
+The code is [MIT](LICENSE). My posts and pictures are not in this repo, and they are
+© Dylan Yu, all rights reserved.

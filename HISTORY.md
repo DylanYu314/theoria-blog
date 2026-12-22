@@ -1,0 +1,160 @@
+# What was built, and when
+
+Every feature and fix, newest first, as it was titled when it was merged into the private
+repo this is copied from. Documents, server chores and dependency updates are left out.
+
+## December 2026
+
+- `2026-12-22` **feat** · ops · the public copy carries the framework, and nothing of mine
+- `2026-12-22` **feat** · ops · stage the public copy, and refuse one with a leak in it
+- `2026-12-22` **feat** · ops · a restore drill, and the runbook written by doing it
+- `2026-12-22` **refactor** my name and domain in one file, so a stranger's copy is theirs
+- `2026-12-22` **test** · security · guard 6, no secret is in the built output
+- `2026-12-22` **feat** · security · limit searches, count a home connection once, and forget old callers
+- `2026-12-22` **feat** · security · four headers the plan lists, and no inline event handlers
+- `2026-12-22` **feat** · ops · a daily snapshot, because Litestream copies deletes too
+- `2026-12-22` **fix** · reading · a missing page is real HTML, without JavaScript too
+- `2026-12-22` **feat** · admin · Chinese names for tags, categories and folders
+- `2026-12-22` **feat** · seo · hreflang, sitemap, feeds and a social card for the Chinese
+- `2026-12-22` **feat** · public · the Chinese pages, at /zh
+- `2026-12-22` **fix** · ops · say so when published posts vanish
+- `2026-12-22` **feat** · admin · review a translation side by side, and see what has fallen behind
+- `2026-12-22` **feat** · translate · "Translate to Chinese", with DeepL, as a job
+- `2026-12-22` **feat** · translate · a post's text to tagged XML and back, losing nothing silently
+- `2026-12-22` **feat** · translate · the public site serves only what a human has read
+- `2026-12-22` **feat** · editor · set a picture to any width, by dragging or by number
+- `2026-12-22` **fix** · analytics · a week nobody came is not a broken bot filter
+- `2026-12-22` **fix** · ops · a rollback that brings the old image back
+- `2026-12-22` **feat** · admin · sort, filter and bulk-edit the post list
+- `2026-12-22` **fix** · admin · a refused origin says which one it got and which it wanted
+- `2026-12-22` **feat** · reading · browse every category and tag, and sort by title
+- `2026-12-22` **feat** · editor · choose a category or a tag without remembering its name
+- `2026-12-22` **feat** · media · new images are cached for a year, immutable
+
+## October 2026
+
+- `2026-10-21` **fix** · media · offer only the variants that were written, so a narrow picture isn't a grey square
+- `2026-10-20` **fix** · editor · a new post saves itself as a draft, so closing the tab can't lose it
+- `2026-10-20` **fix** · media · let the admin's CSP reach R2, and say when the policy blocked an upload
+- `2026-10-20` **feat** · reading · /folders shows each folder's description
+- `2026-10-20` **feat** · admin · Trash — delete becomes soft, restorable for 30 days
+- `2026-10-20` **feat** · editor · revisions — a history page, a word diff and restore, and §2.2's retention
+- `2026-10-20` **feat** · publish · scheduled publishing, by the job runner inside the container
+- `2026-10-20` **feat** · reading · secret preview links — a draft readable by link, revocable, never cached
+- `2026-10-20` **feat** · editor · the editor autosaves to the server, and another device can take it back
+- `2026-10-20` **feat** · admin · /admin/analytics — views over time, top posts, referrers, countries, likes, and the excluded-bots control
+- `2026-10-20` **feat** · reading · likes — one per visitor per 30 days, without cookies
+- `2026-10-20` **feat** · editor · unsaved work is kept in this browser and offered back
+- `2026-10-20` **fix** · reading · a table fills the post instead of squeezing to the left
+- `2026-10-20` **fix** · editor · the reference strip is no longer painted over by the toolbar
+- `2026-10-20` **fix** · security · next dev allows React's eval; production never does
+- `2026-10-19` **feat** · reading · the view beacon — cookieless, salted daily, country, referrer host, bots counted apart
+- `2026-10-19` **feat** · ops · a job runner inside the container, and the cleanup nothing ever called
+- `2026-10-19` **feat** · admin · /admin/stats — words, words per post, posts per month, weekly streaks, database size
+- `2026-10-19` **feat** · reading · share links — plain links and navigator.share, no third-party scripts
+- `2026-10-19` **fix** · admin · text boxes fit their column
+- `2026-10-19` **feat** · editor · markdown import and export, round-trip byte-stable
+- `2026-10-19` **fix** · embeds · a preview image is opened only if its first bytes are a raster format
+- `2026-10-19` **fix** · render · the sanitiser's data-* allowlist is the rule, not DOMPurify's default
+- `2026-10-19` **feat** · editor · link embeds behind an SSRF guard, with a click-to-play YouTube facade
+- `2026-10-19` **fix** · guards · guard 3 stops scanning /folders by name, which froze every deploy
+- `2026-10-19` **fix** · publish · a slug another post has is refused with a sentence, and a renamed slug is purged
+- `2026-10-19` **feat** · seo · a social card per post, drawn at publish
+- `2026-10-19` **fix** · reading · the site nav wraps instead of running off a phone screen
+- `2026-10-19` **feat** · reading · folders — an ordered list I build, read next, next, next
+- `2026-10-19` **feat** · reading · categories — one per post, picked where I write
+- `2026-10-19` **feat** · reading · an archive page, and a home page that stops growing
+- `2026-10-19` **fix** · publish · purge the encoded tag url the edge actually caches
+- `2026-10-19` **fix** · reading · callouts and table headers are readable in dark mode
+- `2026-10-19` **feat** · reading · related posts, from the reverse tag index
+- `2026-10-19` **feat** · reading · tags — free text, matched by slug, with ADR-0004
+- `2026-10-19` **fix** · publish · purge /rss.xml, not /feed.xml, which never existed
+- `2026-10-19` **feat** · guard · guard 3 — a privacy policy, and the guard that keeps it true
+- `2026-10-19` **feat** · reading · click an image to see it large
+- `2026-10-19` **fix** · reading · a reader at a dead link gets the nav and a search box
+- `2026-10-19` **fix** · admin · a logged-out admin path gets the ordinary 404 page, not an empty one
+- `2026-10-19` **fix** · editor · styled text pasted from another document can be published
+
+## September 2026
+
+- `2026-09-19` **fix** · editor · a maths crib sheet, because nothing told me a backslash existed
+- `2026-09-19` **feat** · reading · a theme the reader can choose, and a preview that shows both
+- `2026-09-19` **feat** · reading · the eleven named colours get derived dark values, and a theme attribute that works
+- `2026-09-19` **feat** · reading · dark-mode colours, derived from the light ones
+- `2026-09-19` **feat** · ops · a media sweep — what is in the bucket that no post points at
+- `2026-09-19` **feat** · reading · a visitor gets a nav and the search that was already built
+- `2026-09-19` **feat** · security · send the Content-Security-Policy the whole codebase was designed around
+- `2026-09-19` **feat** · editor · align an image left, centre or right
+- `2026-09-19` **feat** · editor · the toolbar floats, so a long post does not mean scrolling to bold a word
+- `2026-09-19` **feat** · admin · a pin checkbox, so the pinning that already existed can be turned on
+- `2026-09-19` **fix** · ops · ghcr-retention.sh runs, and a test that would notice if it stopped
+- `2026-09-19` **fix** · editor · keep the image element alive when its attributes change
+- `2026-09-19` **fix** · editor · typing a caption no longer deletes the image, and the panel stays on screen
+- `2026-09-18` **fix** · media · send a content-length when writing a variant, or R2 answers 411
+- `2026-09-18` **fix** · media · an unexpected failure says what happened, not just 500
+- `2026-09-18` **fix** · media · say which step could not be reached, and write down the CORS rule
+- `2026-09-18` **fix** · seed · --reset clears the slug reservations it is blocked by
+- `2026-09-18` **feat** · editor · a colour wheel, a highlighter wheel, and any size between
+- `2026-09-18` **feat** · render · a palette generated at publish, so any colour is renderable
+- `2026-09-18` **fix** · editor · dock the formatting reference to the bottom, not beside the editor
+- `2026-09-18` **feat** · editor · browse emoji by category, not only by search
+- `2026-09-18` **fix** · editor · a failed image drop says which file and which step
+- `2026-09-18` **feat** · editor · insert, drop, resize and caption an image
+- `2026-09-18` **feat** · editor · the blogImage node, and what a reader's page gets
+- `2026-09-18` **fix** · ops · the variants check called its fixture part of the baseline
+- `2026-09-18` **fix** · ops · measure the container, not the one process asking
+- `2026-09-18` **feat** · media · sharp variants and a blurhash, inside the memory ceiling
+- `2026-09-18` **feat** · media · presigned PUT, so a 10 MB image never passes through the container
+- `2026-09-18` **feat** · media · the media R2 client, and a scope check that can run where the credential is
+- `2026-09-18` **feat** · editor · the whole emoji set, loaded only when I open the panel
+- `2026-09-18` **feat** · editor · keep the formatting reference beside me, showing the effect
+- `2026-09-18` **feat** · editor · edit a formula in place, and bring inline maths within reach
+- `2026-09-18` **fix** · auth · make the recovery code findable when I need it
+- `2026-09-18` **feat** · admin · delete a post permanently, not only archive it
+- `2026-09-18` **fix** · editor · draw callouts, tables and collapsible sections in the canvas
+- `2026-09-18` **fix** · editor · render maths in the editor with the same options as publish
+- `2026-09-18` **fix** · editor · render "View as published" with the published stylesheet
+- `2026-09-17` **feat** · editor · clear formatting, an emoji panel, and a live word count
+- `2026-09-17` **feat** · editor · maths, rendered to MathML at publish
+- `2026-09-17` **feat** · editor · tables, callouts and collapsible sections
+- `2026-09-17` **feat** · post · copy-code, reading progress and prev/next
+- `2026-09-17` **feat** · post · the controls for the table of contents, reading time and word count
+- `2026-09-17` **feat** · editor · font size, colour, highlight and alignment, as classes not styles
+- `2026-09-17` **feat** · feeds · RSS and Atom, with autodiscovery
+- `2026-09-17` **feat** · seo · canonical URLs, hreflang, Open Graph and Twitter cards
+- `2026-09-17` **feat** · seo · sitemap from the database, and a robots.txt that cannot say Disallow: /
+- `2026-09-17` **feat** · seo · JSON-LD Person and BlogPosting
+- `2026-09-17` **fix** · dev · seeding a database that already has posts refuses and says why
+- `2026-09-17` **fix** · admin · the "all" tab is called Active, because it is not all of them
+- `2026-09-17` **fix** · dev · seed real scheduled dates, so the stress corpus shows one
+- `2026-09-17` **fix** · dev · a dev-only sign-in route, so the acceptance test needs no dev tools
+- `2026-09-16` **feat** · admin · filter and search, so fifty posts stay findable
+- `2026-09-16` **feat** · dev · a seed script, so "it holds at fifty posts" can be tested at fifty
+- `2026-09-16` **fix** · admin · Archive no longer sits where View sits one row up
+- `2026-09-16` **fix** · admin · a scheduled post now says when it publishes
+- `2026-09-16` **feat** · admin · a nav, so a new admin page has somewhere to go
+- `2026-09-16` **fix** · drift · compare like with like, and against the commit that built an image
+- `2026-09-15` **feat** · editor · say what it supports, and stop swallowing what it does not
+- `2026-09-15` **feat** · editor · a language selector on code blocks, and a warning when it is wrong
+- `2026-09-15` **fix** · editor · typing after a link no longer joins the link
+- `2026-09-15` **feat** · admin · a post list, so drafts can be found and posts can be edited
+- `2026-09-15` **feat** · security · the in-app rate limiter, now load-bearing for auth
+- `2026-09-15` **fix** · cache · public pages send s-maxage, so the edge cache holds something
+- `2026-09-15` **feat** · guard · guard 2 - admin-routes-are-guarded, both halves
+- `2026-09-15` **feat** · guard · guard 1 - publish-without-rebuild, with its draft control
+- `2026-09-15` **feat** · public · the post page and the post list, with drafts 404ing
+- `2026-09-15` **feat** · publish · the publish action, surfacesFor, and the cache purge
+- `2026-09-15` **feat** · render · publish.ts, with the full XSS corpus
+- `2026-09-15` **feat** · editor · extensions.ts, shared by the editor and the renderer
+- `2026-09-15` **fix** · search · index CJK as bigrams, so a two-character query works
+- `2026-09-15` **feat** · auth · register as many passkeys as I want, gated on an elevated session
+- `2026-09-15` **fix** recovery codes could not be generated where they are needed
+- `2026-09-15` **feat** admin sign-in and first-passkey enrolment UI
+- `2026-09-15` **feat** Litestream replication to R2 with restore-then-migrate entrypoint
+- `2026-09-14` **fix** .env.prod.example was missing BLOG_ENROLMENT_TOKEN
+- `2026-09-14` **feat** passkey enrolment, sessions, requireAdmin, recovery codes
+- `2026-09-14` **fix** skip provenance attestation while the repo is private
+- `2026-09-14` **fix** lowercase the GHCR image name in image.yml
+- `2026-09-14` **feat** /api/health
+- `2026-09-14` **feat** schema v1, migrations, and both FTS5 tokenizers
+- `2026-09-14` **test** assert the .gitignore rules, with a control that can fail
