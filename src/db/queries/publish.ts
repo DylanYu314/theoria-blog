@@ -23,7 +23,7 @@ import type { TagRef } from './tags';
  * that 404s, which looks like a routing bug and is not.
  */
 
-export type PostStatus = 'draft' | 'scheduled' | 'published' | 'archived';
+export type PostStatus = 'draft' | 'scheduled' | 'private' | 'published' | 'archived';
 
 export interface PublishInput {
   /** Omit to create. Supplying it updates that post in place. */
@@ -50,8 +50,8 @@ export interface PublishInput {
   /** ⭐ #242. `null` clears it; omitted leaves it as it is. */
   category?: TagRef | null;
   /**
-   * ⭐ #318. Unix seconds. Kept only while the status is `scheduled`; any other status
-   * clears it, so a post that was scheduled and then published or unscheduled never
+   * ⭐ #318. Unix seconds. Kept only while the status is `scheduled` or `private` (#409,
+   * where null means never and omitted leaves the date it has); any other status clears it, so a post that was scheduled and then published or unscheduled never
    * keeps saying "publishes <date>" (#104).
    */
   scheduledFor?: number | null;
@@ -203,7 +203,17 @@ export function savePost(db: Db, input: PublishInput): PublishOutcome {
     const publishedAt =
       input.status === 'published' ? (existing?.publishedAt ?? at) : (existing?.publishedAt ?? null);
 
-    const scheduledFor = input.status === 'scheduled' ? (input.scheduledFor ?? existing?.scheduledFor ?? null) : null;
+    const kept = existing?.scheduledFor ?? null;
+    const scheduledFor =
+      input.status === 'scheduled'
+        ? (input.scheduledFor ?? kept)
+        : input.status === 'private'
+          ? // ⛔ #409. Only a private post's own date is kept: one scheduled for tomorrow and then
+            // made private must not open tomorrow.
+            input.scheduledFor === undefined && existing?.status === 'private'
+            ? kept
+            : (input.scheduledFor ?? null)
+          : null;
     // ⛔ A scheduled post with no time would wait for ever, saying nothing.
     if (input.status === 'scheduled' && scheduledFor === null) throw new Error('a scheduled post needs a time');
 

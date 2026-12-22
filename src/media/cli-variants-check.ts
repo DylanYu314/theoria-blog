@@ -15,7 +15,7 @@
  */
 import sharp from 'sharp';
 import { MAX_UPLOAD_BYTES } from './upload';
-import { MAX_INPUT_PIXELS, VARIANT_WIDTHS, processImage, sharpSettings } from './variants';
+import { MAX_INPUT_PIXELS, VARIANT_WIDTHS, cleanOriginal, processImage, sharpSettings } from './variants';
 import { containerMemory } from './container-memory';
 
 const MB = 1024 * 1024;
@@ -83,6 +83,8 @@ async function main(): Promise<number> {
   }
   const source = await sharp(raw, { raw: { width: side, height: side, channels: 3 } })
     .jpeg({ quality: 85 })
+    // ⛔ #408. Lying down, as a phone writes it. Turning the whole picture filled the container.
+    .withMetadata({ orientation: 6 })
     .toBuffer();
 
   console.log(
@@ -128,7 +130,12 @@ async function main(): Promise<number> {
   }, 20);
 
   const started = Date.now();
-  const processed = await processImage(source);
+  const cleaned = await cleanOriginal(source);
+  if (!cleaned) {
+    console.error('\n⛔ the photo was not cleaned, so this measured less than an upload costs.');
+    return 1;
+  }
+  const processed = await processImage(cleaned);
   const elapsed = Date.now() - started;
   clearInterval(sampler);
 

@@ -1,7 +1,7 @@
 import type { MediaConfig } from './r2';
 import { getObject, publicUrl, putObject, setImmutable } from './r2';
 import { UPLOAD_TYPES } from './upload-limits';
-import { VARIANT_FORMAT, processImage, variantKey } from './variants';
+import { VARIANT_FORMAT, cleanOriginal, processImage, variantKey } from './variants';
 
 /**
  * Take an uploaded original and produce its variants. Issue #111.
@@ -48,8 +48,14 @@ async function cacheOriginal(config: MediaConfig, key: string): Promise<string |
 }
 
 export async function processUpload(config: MediaConfig, key: string): Promise<ProcessResult> {
-  const original = await getObject(config, key);
-  const processed = await processImage(original);
+  const uploaded = await getObject(config, key);
+  const cleaned = await cleanOriginal(uploaded);
+  const processed = await processImage(cleaned ?? uploaded);
+  /**
+   * ⛔ #408. Over the one the browser sent, before anything links to it. If this write fails
+   * the upload fails: a photo that quietly kept its position is the thing being prevented.
+   */
+  if (cleaned) await putObject(config, key, cleaned, typeOfKey(key));
 
   const variants: ProcessResult['variants'] = [];
   for (const variant of processed.variants) {
@@ -68,7 +74,8 @@ export async function processUpload(config: MediaConfig, key: string): Promise<P
     });
   }
 
-  const cacheNote = await cacheOriginal(config, key);
+  // A replaced original was written with the year already.
+  const cacheNote = cleaned ? null : await cacheOriginal(config, key);
 
   return {
     key,

@@ -29,7 +29,7 @@ vi.mock('next/link', async () => {
 
 const { PostRowActions } = await import('../src/admin/PostRowActions');
 
-const ALL_STATUSES: PostStatus[] = ['draft', 'scheduled', 'published', 'archived'];
+const ALL_STATUSES: PostStatus[] = ['draft', 'scheduled', 'private', 'published', 'archived'];
 
 const render = (status: PostStatus, trashed = false) =>
   renderToStaticMarkup(<PostRowActions id="01ABCDEF" slug="a-post" status={status} trashed={trashed} />);

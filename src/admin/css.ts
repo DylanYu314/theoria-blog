@@ -517,6 +517,7 @@ export const ADMIN_CSS = `
         .badge.published { background: #e9f6ec; color: #1d6b2f; }
         .badge.archived { background: #ececec; color: #555; }
         .badge.scheduled { background: #e5efff; color: #1d4b8f; }
+        .badge.private { background: #efe5ff; color: #5a2a94; }
         .admin button.linkish.danger { color: #8a1f1f; }
         .msg.inline { display: inline; margin: 0 0 0 .5rem; padding: .1rem .4rem; }
 
@@ -607,6 +608,9 @@ export const ADMIN_CSS = `
         .admin .schedule input { width: auto; margin: 0; }
         .admin .schedule label { margin: 0; }
         .admin .scheduled-note { margin: .75rem 0 0; }
+        .admin .keepprivate { margin: 1rem 0 0; padding: .9rem 1rem; border: 1px solid #d8c8f0; border-radius: 8px; }
+        .admin .keepprivate p { margin: .5rem 0 0; }
+        .admin .keepprivate .schedule { margin-top: .5rem; }
         /* #317 - history. <ins>/<del> carry the meaning; the colours repeat it. Text stays
            dark on a pale wash so both read at body size. */
         .revisions .diff { white-space: pre-wrap; line-height: 1.7; padding: .8rem 1rem;

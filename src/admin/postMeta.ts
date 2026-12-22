@@ -65,6 +65,17 @@ export function postMetaLine(post: AdminPostListItem, now: number = Math.floor(D
     );
   }
 
+  // ⭐ #409. Whether it ever opens is the one thing I would forget in ten years.
+  if (post.status === 'private') {
+    parts.push(
+      post.scheduledFor === null
+        ? 'only I can read it'
+        : post.scheduledFor > now
+          ? `only I can read it until ${formatAdminDateTime(post.scheduledFor)}`
+          : `was to open ${formatAdminDateTime(post.scheduledFor)} — overdue, see /api/health`,
+    );
+  }
+
   // ⭐ #320. In Trash, the row says the one date that matters: when it goes for good.
   if (post.trashedAt !== null) parts.push(`in Trash — deleted for good ${formatAdminDate(post.trashedAt + TRASH_DAYS * 86_400)}`);
 

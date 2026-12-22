@@ -5,6 +5,10 @@ repo this is copied from. Documents, server chores and dependency updates are le
 
 ## December 2026
 
+- `2026-12-22` **test** the private posts fixture does not say my name
+- `2026-12-22` **feat** a private post, that only I can read, and that can open itself on a date
+- `2026-12-22` **fix** · media · a phone photo is the right way up, and does not say where it was taken
+- `2026-12-22` **fix** · editor · a long post saves, and a save that never came back says so
 - `2026-12-22` **feat** · ops · the public copy carries the framework, and nothing of mine
 - `2026-12-22` **feat** · ops · stage the public copy, and refuse one with a leak in it
 - `2026-12-22` **feat** · ops · a restore drill, and the runbook written by doing it

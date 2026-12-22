@@ -1,4 +1,6 @@
 import sharp from 'sharp';
+import type { Sharp } from 'sharp';
+import { cutHiddenData } from './hidden-data';
 import { encode as encodeBlurhash } from 'blurhash';
 import { MAX_INPUT_PIXELS, VARIANT_FORMAT, VARIANT_WIDTHS, writtenWidths } from './image-widths';
 
@@ -68,7 +70,7 @@ export const BLURHASH_COMPONENTS = { x: 4, y: 3 } as const;
 
 export class VariantsRejected extends Error {
   constructor(
-    readonly reason: 'unreadable' | 'too-small' | 'too-many-pixels' | 'no-variants',
+    readonly reason: 'unreadable' | 'too-small' | 'too-many-pixels' | 'no-variants' | 'hidden-data',
     message: string,
   ) {
     super(message);
@@ -98,6 +100,33 @@ export interface ProcessedImage {
  */
 export const MIN_SOURCE_WIDTH = VARIANT_WIDTHS[0];
 
+/**
+ * ⛔ #408. The original with nothing hidden in it, or null when there is nothing to take
+ * out. A phone writes the GPS position into every photo, and the original is at a public
+ * address.
+ *
+ * ⛔ It is NOT turned the right way up. A phone stores an upright photo lying down with a
+ * note saying which way to turn it, and turning needs the whole picture in memory: at 24 MP
+ * the container reached its 384 MB. A JPEG keeps the note, alone, and browsers obey it.
+ * processImage turns the small copies instead.
+ */
+export async function cleanOriginal(original: Buffer): Promise<Buffer | null> {
+  const metadata = await sharp(original).metadata().catch(() => null); // unreadable: processImage says so
+  if (!metadata) return null;
+  const orientation = metadata.orientation ?? 1;
+  const hidden = metadata.exif ?? metadata.xmp ?? metadata.iptc;
+  if (hidden && (metadata.format === 'heif' || (orientation > 1 && metadata.format !== 'jpeg'))) {
+    throw new VariantsRejected('hidden-data', 'this picture may carry where it was taken, and I can only take that out of a JPEG. Save it as one first');
+  }
+  return cutHiddenData(original, metadata.format, orientation);
+}
+
+/** ⛔ #408. The right way up, AFTER shrinking: turning the original filled the container. */
+async function turned(small: Sharp, orientation: number): Promise<Sharp> {
+  if (orientation === 1) return small;
+  return sharp(await small.withExif({ IFD0: { Orientation: String(orientation) } }).png({ compressionLevel: 1 }).toBuffer()).autoOrient();
+}
+
 export async function processImage(original: Buffer): Promise<ProcessedImage> {
   let metadata;
   try {
@@ -116,8 +145,11 @@ export async function processImage(original: Buffer): Promise<ProcessedImage> {
     throw new VariantsRejected('unreadable', `sharp could not read the image: ${String(error)}`);
   }
 
-  const width = metadata.width ?? 0;
-  const height = metadata.height ?? 0;
+  // ⛔ #408. As it is SEEN, which is not always how it is stored.
+  const width = metadata.autoOrient?.width ?? 0;
+  const height = metadata.autoOrient?.height ?? 0;
+  const orientation = metadata.orientation ?? 1;
+  const lyingDown = orientation >= 5;
   if (width === 0 || height === 0) {
     throw new VariantsRejected('unreadable', 'the image has no dimensions');
   }
@@ -143,11 +175,11 @@ export async function processImage(original: Buffer): Promise<ProcessedImage> {
   // ⚠️ Never upscale. A wider "variant" is more bytes for a blurrier picture.
   // ⛔ #334: the srcset reads the same rule, so it lists only what this writes.
   for (const target of writtenWidths(width)) {
-    const pipeline = sharp(original, { limitInputPixels: MAX_INPUT_PIXELS }).resize({
-      width: target,
+    const shrunk = sharp(original, { limitInputPixels: MAX_INPUT_PIXELS }).resize({
+      [lyingDown ? 'height' : 'width']: target,
       withoutEnlargement: true,
     });
-    const { data, info } = await pipeline
+    const { data, info } = await (await turned(shrunk, orientation))
       .toFormat(VARIANT_FORMAT, { quality: 82 })
       .toBuffer({ resolveWithObject: true });
     variants.push({
@@ -162,7 +194,7 @@ export async function processImage(original: Buffer): Promise<ProcessedImage> {
     throw new VariantsRejected('no-variants', 'no variant width was smaller than the source');
   }
 
-  return { width, height, blurhash: await blurhashOf(original), variants };
+  return { width, height, blurhash: await blurhashOf(variants[0]!.bytes), variants };
 }
 
 /**

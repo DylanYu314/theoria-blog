@@ -1,4 +1,4 @@
-import { and, asc, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, inArray, lte } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { posts, postTranslations } from '@/db/schema';
 import { DEFAULT_LOCALE } from '@/publish/surfaces';
@@ -30,7 +30,8 @@ export async function publishDueScheduled(db: Db, now: number): Promise<string[]
     })
     .from(posts)
     .innerJoin(postTranslations, and(eq(postTranslations.postId, posts.id), eq(postTranslations.locale, DEFAULT_LOCALE)))
-    .where(and(eq(posts.status, 'scheduled'), lte(posts.scheduledFor, now)))
+    // ⭐ #409. A private post with a date opens here too. ⛔ One with none has NULL, which is never <= now.
+    .where(and(inArray(posts.status, ['scheduled', 'private']), lte(posts.scheduledFor, now)))
     .orderBy(asc(posts.scheduledFor))
     .all();
 

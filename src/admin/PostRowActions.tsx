@@ -94,7 +94,14 @@ export function PostRowActions({
       </span>
 
       <span className="slot" data-slot="view">
-        {status === 'published' ? <a href={`/posts/${slug}`}>View</a> : <Empty />}
+        {status === 'published' ? (
+          <a href={`/posts/${slug}`}>View</a>
+        ) : trashed ? (
+          <Empty />
+        ) : (
+          // ⭐ #409. No public page to view, so mine. As safe a click as View.
+          <Link href={`/admin/posts/${id}/read`}>Read</Link>
+        )}
       </span>
 
       <span className="slot" data-slot="state">

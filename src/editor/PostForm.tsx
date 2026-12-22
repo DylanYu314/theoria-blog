@@ -58,7 +58,7 @@ export interface ExistingPost {
   slug: string;
   title: string;
   summary: string | null;
-  status: 'draft' | 'published' | 'archived' | 'scheduled';
+  status: 'draft' | 'published' | 'archived' | 'scheduled' | 'private';
   /** ⭐ #212. Reopening a pinned post must show it pinned. */
   pinned: boolean;
   /** ⭐ #217. Its tags' names, as shown. */
@@ -68,7 +68,7 @@ export interface ExistingPost {
   doc: JSONContent;
   /** ⭐ #302. Unix SECONDS of the last save, so a recovered copy can say it is older. */
   updatedAt?: number;
-  /** ⭐ #318. Unix seconds, while the post is scheduled. */
+  /** ⭐ #318. Unix seconds, while the post is scheduled, or private with a date (#409). */
   scheduledFor?: number | null;
 }
 
@@ -121,6 +121,15 @@ export function PostForm({
     existing?.status === 'scheduled' ? (existing.scheduledFor ?? null) : null,
   );
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  /** ⭐ #409. The status the SERVER last accepted. While it is private, every button says so. */
+  const [status, setStatus] = useState<ExistingPost['status'] | undefined>(existing?.status);
+  const isPrivate = status === 'private';
+  const [privateOpen, setPrivateOpen] = useState(false);
+  /** When it opens itself, as a `datetime-local` value; '' for never. */
+  const [opensValue, setOpensValue] = useState(() =>
+    existing?.status === 'private' && existing.scheduledFor ? localInputValue(existing.scheduledFor) : '',
+  );
+  const opensAt = opensValue ? Math.floor(new Date(opensValue).getTime() / 1000) : null;
   /** The `datetime-local` value: the browser's own zone, which is mine. */
   const [scheduleValue, setScheduleValue] = useState('');
 
@@ -321,7 +330,7 @@ export function PostForm({
    * risk, and an indicator that says Saved before the write lands is how that happens
    * without anyone noticing.
    */
-  async function save(status: 'draft' | 'published' | 'scheduled', scheduledFor?: number): Promise<PublishActionResult> {
+  async function save(status: SaveAs, scheduledFor?: number | null): Promise<PublishActionResult> {
     // ⚠️ What is SENT, captured now: typing that lands while this is in flight is
     // still unsaved afterwards, and must keep its local copy.
     const sent = fields;
@@ -336,12 +345,13 @@ export function PostForm({
       pinned,
       tags: splitTagInput(tagText),
       category,
-      ...(status === 'scheduled' ? { scheduledFor } : {}),
+      ...(status === 'scheduled' || status === 'private' ? { scheduledFor } : {}),
     });
     if (outcome.ok) {
       // ⭐ #318. From the server's answer: scheduled only if it accepted a schedule.
       setScheduledAt(outcome.status === 'scheduled' ? (scheduledFor ?? null) : null);
       setScheduleOpen(false);
+      setStatus(outcome.status);
       /**
        * ⭐ #302. Only a save the server ACCEPTED retires the local copy. A refused
        * save, and one that never answered, leave it exactly where it was. The
@@ -363,12 +373,17 @@ export function PostForm({
     return outcome;
   }
 
-  function submit(status: 'draft' | 'published' | 'scheduled', scheduledFor?: number) {
+  function submit(status: SaveAs, scheduledFor?: number | null) {
     setResult(null);
     startTransition(async () => {
-      const outcome = await save(status, scheduledFor);
+      // ⛔ #406. A request that never came back is a rejection, not an `ok: false`.
+      const outcome = await save(status, scheduledFor).catch((): PublishActionResult => ({ ok: false, error: NO_ANSWER }));
       setResult(outcome);
-      if (outcome.ok) setAutoDraft(null);
+      if (!outcome.ok) return;
+      setAutoDraft(null);
+      // ⚠️ Here and not in `save`: a new post saving itself must not close the panel I am in.
+      setPrivateOpen(false);
+      if (outcome.status !== 'private') setOpensValue('');
     });
   }
 
@@ -495,9 +510,32 @@ export function PostForm({
       {onClient && !recovered && <FirstSaveStatus id={id} isNew={!id} unsaved={unsaved} hasTitle={title.trim() !== ''} autoDraft={autoDraft} />}
 
       <div className="actions">
-        <button type="button" onClick={() => submit('published')} disabled={pending || !title.trim()}>
-          {pending ? 'Working…' : existing?.status === 'published' ? 'Update' : 'Publish'}
-        </button>
+        {/*
+          ⛔ #409. On a private post the first button keeps it private, and making it public
+          is another button that asks. The button my hand knows must never be the one that
+          shows everybody something I wrote for myself.
+        */}
+        {isPrivate ? (
+          <>
+            <button type="button" onClick={() => submit('private', opensAt)} disabled={pending || !title.trim()}>
+              {pending ? 'Working…' : 'Save, still private'}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                if (confirm(MAKE_PUBLIC)) submit('published');
+              }}
+              disabled={pending || !title.trim()}
+            >
+              Make public…
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => submit('published')} disabled={pending || !title.trim()}>
+            {pending ? 'Working…' : existing?.status === 'published' ? 'Update' : 'Publish'}
+          </button>
+        )}
         <button
           type="button"
           className="secondary"
@@ -506,16 +544,50 @@ export function PostForm({
         >
           Save as draft
         </button>
-        <button
-          type="button"
-          className="secondary"
-          aria-expanded={scheduleOpen}
-          onClick={() => setScheduleOpen((open) => !open)}
-          disabled={pending || !title.trim()}
-        >
-          Schedule…
-        </button>
+        {!isPrivate && (
+          <>
+            <button
+              type="button"
+              className="secondary"
+              aria-expanded={scheduleOpen}
+              onClick={() => setScheduleOpen((open) => !open)}
+              disabled={pending || !title.trim()}
+            >
+              Schedule…
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              aria-expanded={privateOpen}
+              onClick={() => setPrivateOpen((open) => !open)}
+              disabled={pending || !title.trim()}
+            >
+              Keep private…
+            </button>
+          </>
+        )}
       </div>
+
+      {/* ⭐ #409. Rendered on the client only, like every local time on this form. */}
+      {onClient && (isPrivate || privateOpen) && (
+        <div className="keepprivate">
+          <strong>Only I can read it.</strong> It is on no page, feed, search or sitemap, and its address answers like one
+          that never existed.
+          <div className="schedule">
+            <label htmlFor="opens-at">Open it to everyone on (my time, or leave empty for never)</label>
+            <input id="opens-at" type="datetime-local" value={opensValue} onChange={(e) => setOpensValue(e.target.value)} />
+            {!isPrivate && (
+              <button type="button" disabled={pending} onClick={() => submit('private', opensAt)}>
+                Keep it private
+              </button>
+            )}
+          </div>
+          <p className="hint">
+            Pictures are different: each is at an address nobody can guess, but it opens for anyone who has it.
+            {status === 'published' && ' This post is public now, so somebody may already have read or copied it.'}
+          </p>
+        </div>
+      )}
 
       {/*
         ⭐ #318. The time is typed in MY zone (datetime-local has none, so the browser's
@@ -560,12 +632,17 @@ export function PostForm({
       {result?.ok === true && (
         <div className="msg ok">
           <strong>
-            {result.status === 'published' ? 'Published.' : result.status === 'scheduled' ? 'Scheduled.' : 'Saved as a draft.'}
+            {result.status === 'published' ? 'Published.' : result.status === 'scheduled' ? 'Scheduled.' : result.status === 'private' ? 'Saved, and private.' : 'Saved as a draft.'}
           </strong>{' '}
           {result.status === 'published' ? (
             <a href={result.url}>View it</a>
           ) : result.status === 'scheduled' ? (
             <>Not visible to anyone until then.</>
+          ) : result.status === 'private' ? (
+            <>
+              {opensAt ? `Only I can read it until ${new Date(opensAt * 1000).toLocaleString()}.` : 'Only I can read it.'}{' '}
+              <a href={`/admin/posts/${result.id}/read`}>Read it</a>
+            </>
           ) : (
             <>Drafts are not visible to anyone else.</>
           )}
@@ -595,6 +672,19 @@ export function PostForm({
     </>
   );
 }
+
+type SaveAs = 'draft' | 'published' | 'scheduled' | 'private';
+
+export const MAKE_PUBLIC = 'Make this private post public? Everyone can read it from now on.';
+
+/** Unix seconds as a `datetime-local` value, in my own zone: that input has none. */
+export function localInputValue(seconds: number): string {
+  const at = new Date(seconds * 1000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:${two(at.getMinutes())}`;
+}
+
+export const NO_ANSWER = 'The server did not answer. Everything I wrote is still in the editor, so try again before closing this tab.';
 
 const when = (ms: number) => new Date(ms).toLocaleString();
 

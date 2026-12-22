@@ -34,7 +34,7 @@ export async function createPreviewLinkAction(postId: string): Promise<CreatePre
   if (refused) return { ok: false, error: refused };
   const now = Math.floor(Date.now() / 1000);
   const made = createPreviewLink(db(), postId, now);
-  if (!made) return { ok: false, error: 'this post no longer exists' };
+  if (!made) return { ok: false, error: 'this post is private, or no longer exists' };
   return { ok: true, url: `${expectedOrigin()}/preview/${made.token}`, expiresAt: made.expiresAt, links: activePreviewLinks(db(), postId, now) };
 }
 

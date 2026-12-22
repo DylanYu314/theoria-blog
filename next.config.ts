@@ -47,6 +47,12 @@ const baseConfig: NextConfig = {
     // This key is good framework behaviour; the explicit call is testable
     // behaviour, and a key silently dropped in a refactor fails nothing.
     serverActions: {
+      /**
+       * ⛔ #406. ABOVE the 2 MB of LIMITS.bytes, because a document travels as an escaped
+       * string and grows on the way. Next's own default is 1 MB, and it refuses before any of
+       * my code runs: a long post opened, and never saved. Mine is the limit with words.
+       */
+      bodySizeLimit: '5mb',
       allowedOrigins: [process.env.BLOG_DOMAIN ?? 'localhost:3000'],
     },
   },

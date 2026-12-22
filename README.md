@@ -29,7 +29,7 @@ Write in the browser, press Publish, and it is live. Nothing is rebuilt.
 
 | | |
 |---|---|
-| ✍️ **Writing** | Tables, notes, maths, code, link cards, YouTube, and pictures you can resize. Drafts save themselves, posts can be scheduled, and an older version can be put back. Markdown in and out |
+| ✍️ **Writing** | Tables, notes, maths, code, link cards, YouTube, and pictures you can resize. Drafts save themselves, posts can be scheduled or kept private, and an older version can be put back. Markdown in and out |
 | 📖 **Reading** | Light and dark, a table of contents, folders, tags, an archive, RSS and Atom, and a card for each post when it is shared |
 | 🔎 **Search** | Built in, and it works in English and Chinese |
 | 🌏 **Two languages** | DeepL drafts the translation. Nobody sees it until you have read it |
@@ -96,6 +96,7 @@ takes a moment and never a build. The reasons behind each choice are written dow
 | [The colours](docs/adr/0003-generated-palette.md) | any colour you like, under a strict security policy |
 | [Tags and folders](docs/adr/0004-taxonomy.md) | how posts are organised |
 | [Translation](docs/adr/0005-translation.md) | a machine drafts, a person publishes |
+| [Private posts](docs/adr/0006-private-posts.md) | what private means, and what it does not |
 
 ## Make it yours
 
@@ -228,7 +229,7 @@ repo has few commits, and these are the real numbers:
 
 | Commits | Pull requests merged | Lines of code | Lines of tests | From | To |
 |:-:|:-:|:-:|:-:|:-:|:-:|
-| **227** | **219** | **31365** | **29126** | 2026-09-14 | 2026-12-22 |
+| **231** | **223** | **31756** | **29726** | 2026-09-14 | 2026-12-22 |
 
 **[Everything that was built, and when →](HISTORY.md)**
 

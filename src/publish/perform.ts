@@ -49,8 +49,11 @@ export interface PerformPublishInput {
   tags?: string[];
   /** ⭐ #242. The category NAME as typed; `''` clears it, omitted leaves it. */
   category?: string;
-  /** ⭐ #318. Unix seconds; required, and in the future, when `status` is `scheduled`. */
-  scheduledFor?: number;
+  /**
+   * ⭐ #318. Unix seconds, in the future. Required when `status` is `scheduled`; for `private`
+   * (#409) it is when the post opens itself, null for never, omitted to leave it as it is.
+   */
+  scheduledFor?: number | null;
 }
 
 /** ⭐ #318. Scheduling closer than this is refused: the runner might publish it before the page answers. */
@@ -88,7 +91,7 @@ export async function performPublish(input: PerformPublishInput): Promise<Perfor
     return { ok: false, error: 'a post needs a title' };
   }
 
-  if (input.status === 'scheduled') {
+  if (input.status === 'scheduled' || (input.status === 'private' && input.scheduledFor != null)) {
     const now = Math.floor(Date.now() / 1000);
     if (typeof input.scheduledFor !== 'number' || !Number.isFinite(input.scheduledFor)) {
       return { ok: false, error: 'a scheduled post needs a date and time', reason: 'schedule-missing' };
@@ -159,7 +162,7 @@ export async function performPublish(input: PerformPublishInput): Promise<Perfor
       pinned: input.pinned,
       tags,
       category,
-      scheduledFor: input.status === 'scheduled' ? input.scheduledFor : null,
+      scheduledFor: input.status === 'scheduled' || input.status === 'private' ? input.scheduledFor : null,
       rendered,
     });
   } catch (error) {

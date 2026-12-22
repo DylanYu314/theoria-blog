@@ -47,7 +47,14 @@ export async function POST(request: Request) {
   const docJson =
     typeof body.docJson === 'string' ? body.docJson : JSON.stringify(body.docJson ?? null);
 
-  const status = body.status === 'draft' ? 'draft' : 'published';
+  /**
+   * ⛔ #409. A status it does not know is REFUSED. This published anything that was not the
+   * word `draft`, so `private` would have been the one word that put a private post online.
+   */
+  const status = body.status ?? 'published';
+  if (status !== 'draft' && status !== 'published' && status !== 'private') {
+    return NextResponse.json({ ok: false, error: 'status must be draft, private or published' }, { status: 400 });
+  }
 
   const result = await performPublish({
     id: typeof body.id === 'string' ? body.id : undefined,

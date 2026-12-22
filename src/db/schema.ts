@@ -44,7 +44,8 @@ export const tags = sqliteTable('tags', {
 export const posts = sqliteTable('posts', {
   id: text('id').primaryKey(),
   slug: text('slug').notNull(),
-  status: text('status', { enum: ['draft', 'scheduled', 'published', 'archived'] })
+  /** ⭐ #409. `private` is finished and mine; with a `scheduled_for`, the job opens it then. */
+  status: text('status', { enum: ['draft', 'scheduled', 'private', 'published', 'archived'] })
     .notNull()
     .default('draft'),
   categoryId: text('category_id').references(() => categories.id, { onDelete: 'set null' }),

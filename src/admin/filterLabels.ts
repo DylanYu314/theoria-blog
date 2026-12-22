@@ -28,6 +28,7 @@ export const FILTER_LABELS: Record<AdminStatusFilter, string> = {
   draft: 'Drafts',
   published: 'Published',
   scheduled: 'Scheduled',
+  private: 'Private',
   archived: 'Archived',
   // ⭐ #320. Says what happens to what is in it.
   trash: 'Trash (30 days)',

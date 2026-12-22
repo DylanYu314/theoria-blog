@@ -72,6 +72,12 @@ export default async function EditPostPage({
         <span className={`badge ${post.status}`}>{post.status}</span> /{post.slug} ·{' '}
         {/* ⭐ #317. The way in to the history — without it, revisions are stored and unreachable. */}
         <a href={`/admin/posts/${id}/revisions`}>History ({revisionCount})</a>
+        {post.status !== 'published' && (
+          <>
+            {' '}
+            · <a href={`/admin/posts/${id}/read`}>Read it</a>
+          </>
+        )}
       </p>
       <PostForm
         existing={{
@@ -100,7 +106,7 @@ export default async function EditPostPage({
           </section>
         ))}
       {/* ⭐ #319. Below the form, so it never sits between me and the editor. */}
-      <PreviewLinks postId={id} initial={activePreviewLinks(db(), id)} />
+      {post.status !== 'private' && <PreviewLinks postId={id} initial={activePreviewLinks(db(), id)} />}
     </main>
   );
 }

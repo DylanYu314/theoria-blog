@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import type { Db } from '@/db/client';
 import { folderPosts, folders, folderTranslations, posts, postTranslations } from '@/db/schema';
@@ -264,6 +264,43 @@ export function getFolderForEdit(db: Db, id: string, locale: string = DEFAULT_LO
     .all();
 
   return { ...folder, description: folder.description ?? '', posts: members };
+}
+
+export interface MyPlace {
+  name: string;
+  position: number;
+  total: number;
+  previous: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+}
+
+/**
+ * ⭐ #409. Where a post sits in each of its folders, for ME: private posts and drafts
+ * count. ⛔ For the admin only. A reader's version is folderPlace, below, and never says
+ * how many it leaves out.
+ */
+export function myPlaces(db: Db, postId: string, locale: string = DEFAULT_LOCALE): MyPlace[] {
+  const mine = db
+    .select({ id: folders.id, name: nameOf })
+    .from(folderPosts)
+    .innerJoin(folders, eq(folders.id, folderPosts.folderId))
+    .leftJoin(folderTranslations, translationJoin(locale))
+    .where(eq(folderPosts.postId, postId))
+    .orderBy(asc(nameOf))
+    .all();
+  return mine.flatMap(({ id, name }) => {
+    const members = db
+      .select({ id: posts.id, title: postTranslations.title })
+      .from(folderPosts)
+      .innerJoin(posts, eq(posts.id, folderPosts.postId))
+      .innerJoin(postTranslations, and(eq(postTranslations.postId, posts.id), eq(postTranslations.locale, locale)))
+      .where(and(eq(folderPosts.folderId, id), isNull(posts.trashedAt)))
+      .orderBy(asc(folderPosts.position))
+      .all();
+    const index = members.findIndex((post) => post.id === postId);
+    const pick = (at: number) => members[at] ?? null;
+    return index === -1 ? [] : [{ name, position: index + 1, total: members.length, previous: pick(index - 1), next: pick(index + 1) }];
+  });
 }
 
 /** The slugs of the folders a post is in, whatever its status — for its purge. */

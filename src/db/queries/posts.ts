@@ -345,6 +345,7 @@ export const ADMIN_STATUS_FILTERS: AdminStatusFilter[] = [
   'draft',
   'published',
   'scheduled',
+  'private',
   'archived',
   'trash',
 ];
@@ -393,7 +394,7 @@ function adminCounts(db: Db): AdminCounts {
     sql`SELECT status, count(*) AS c FROM posts WHERE trashed_at IS NULL GROUP BY status`,
   );
   const trash = db.all<{ c: number }>(sql`SELECT count(*) AS c FROM posts WHERE trashed_at IS NOT NULL`)[0]?.c ?? 0;
-  const counts: AdminCounts = { all: 0, draft: 0, published: 0, scheduled: 0, archived: 0, trash };
+  const counts: AdminCounts = { all: 0, draft: 0, published: 0, scheduled: 0, private: 0, archived: 0, trash };
   for (const row of rows) {
     counts[row.status] = row.c;
     // ⛔ 'all' deliberately excludes archived, so the numbers agree with what

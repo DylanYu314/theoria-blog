@@ -41,7 +41,7 @@ export function PublishedPreview({ docJson, lang }: { docJson: () => string; lan
         disabled={pending}
         onClick={() => {
           setResult(null);
-          startTransition(async () => setResult(await previewAction(docJson())));
+          startTransition(async () => setResult(await previewAction(docJson()).catch((): Result => ({ ok: false, error: 'the server did not answer' }))));
         }}
       >
         {pending ? 'Rendering…' : 'View as published'}
@@ -132,7 +132,7 @@ export function PublishedPreview({ docJson, lang }: { docJson: () => string; lan
  *
  * `srcdoc` makes the frame same-origin, so measuring its document is allowed.
  */
-function PreviewFrame({
+export function PreviewFrame({
   html,
   styleHref,
   paletteCss,

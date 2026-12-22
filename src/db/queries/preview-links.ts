@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import type { Db } from '@/db/client';
 import { posts, postTranslations, previewLinks } from '@/db/schema';
@@ -32,7 +32,8 @@ export interface CreatedPreviewLink {
 }
 
 export function createPreviewLink(db: Db, postId: string, now: number, ttl = PREVIEW_TTL_SECONDS): CreatedPreviewLink | null {
-  const post = db.select({ id: posts.id }).from(posts).where(eq(posts.id, postId)).get();
+  // ⛔ #409. A private post is for me: there is no link to give anybody.
+  const post = db.select({ id: posts.id }).from(posts).where(and(eq(posts.id, postId), ne(posts.status, 'private'))).get();
   if (!post) return null;
   const token = randomBytes(32).toString('base64url');
   const id = ulid();
@@ -71,7 +72,7 @@ export interface PreviewPost {
   tocJson: string | null;
 }
 
-/** The post a token opens, whatever its status — or `null` for every kind of refusal. */
+/** The post a token opens, whatever its status but private — or `null` for every kind of refusal. */
 export function resolvePreview(
   db: Db,
   token: string,
@@ -93,7 +94,8 @@ export function resolvePreview(
     .innerJoin(posts, eq(posts.id, previewLinks.postId))
     .innerJoin(postTranslations, and(eq(postTranslations.postId, posts.id), eq(postTranslations.locale, locale)))
     // ⭐ #320. A post in Trash is not previewable: the link refuses like any other refusal.
-    .where(and(eq(previewLinks.tokenHash, hashToken(token)), isNull(previewLinks.revokedAt), gt(previewLinks.expiresAt, now), isNull(posts.trashedAt)))
+    // ⛔ #409. Nor a private one, even by a link made while it was a draft.
+    .where(and(eq(previewLinks.tokenHash, hashToken(token)), isNull(previewLinks.revokedAt), gt(previewLinks.expiresAt, now), isNull(posts.trashedAt), ne(posts.status, 'private')))
     .get();
   return row ?? null;
 }

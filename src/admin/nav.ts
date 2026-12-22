@@ -36,7 +36,7 @@ export function currentSection(pathname: string): string | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 
   if (path === '/admin/posts/new') return 'write';
-  if (path === '/admin/posts' || /^\/admin\/posts\/[^/]+\/edit$/.test(path)) return 'posts';
+  if (path === '/admin/posts' || /^\/admin\/posts\/[^/]+\/(edit|read)$/.test(path)) return 'posts';
   if (path === '/admin/folders' || /^\/admin\/folders\/[^/]+$/.test(path)) return 'folders';
   if (path === '/admin/stats') return 'stats';
   if (path === '/admin/analytics') return 'analytics';
