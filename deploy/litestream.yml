@@ -1,0 +1,29 @@
+# Litestream 0.5.x. ⚠️ The config format changed from 0.3.x, which most guides
+# still show: it is `replica:` (singular), not a `replicas:` list. A 0.3.x-shaped
+# config is not an error, it just does not replicate what you think.
+#
+# ⚠️ Litestream replicates DELETES faithfully. This is disaster recovery, not
+# backup - if a post is deleted it is gone upstream within seconds. The daily
+# copy under snapshots/ is the actual backup (src/backup/snapshot.ts).
+
+# Prometheus metrics, bound to localhost inside the container. /api/health reads
+# this to answer "is replication still running", which is the failure that costs
+# the most and says nothing on its own.
+addr: "127.0.0.1:9090"
+
+# Environment variables are expanded by default (disable with -no-expand-env),
+# so the secrets stay in .env.prod and never appear in this file.
+access-key-id: ${R2_ACCESS_KEY_ID}
+secret-access-key: ${R2_SECRET_ACCESS_KEY}
+
+# ⛔ #381. These are Litestream's own defaults, written down because /privacy depends on
+# them: a row I delete can stay in R2 for about interval + retention, which is two days.
+# Raise either and the sentence under "Counting views" stops being true.
+snapshot:
+  interval: 24h
+  retention: 24h
+
+dbs:
+  - path: /data/blog.db
+    replica:
+      url: s3://${R2_BUCKET}/live?endpoint=https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com&region=auto

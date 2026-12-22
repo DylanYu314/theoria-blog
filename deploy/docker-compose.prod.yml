@@ -1,0 +1,75 @@
+# The blog as a second tenant on the droplet MiO already made multi-tenant.
+#
+# ⛔ The five rules a tenant must obey (see docs/adr/0001-architecture.md and
+# my plan, Part 1). Guard 4 (tests/compose-invariants.test.ts) asserts
+# the mechanical ones, because a comment is not a mechanism.
+
+name: blog-prod
+
+services:
+  web:
+    image: ghcr.io/your-name/your-repo:latest
+    restart: unless-stopped
+
+    # 1. ⛔ NO `ports:`. The `proxy` compose project owns 80, 443 and 443/udp.
+    #    Publishing a port here would either collide with Caddy or expose the
+    #    origin directly, bypassing Cloudflare.
+
+    networks:
+      edge:
+        aliases:
+          # 2. ⛔ An explicit, GLOBALLY UNIQUE alias. Compose's default alias is
+          #    the service name, which is unique only within a project - two
+          #    projects that both call a service `web` collide on the shared
+          #    network and resolve to whichever container answers first.
+          #    MiO's is `mio-web`; this must never be `web`.
+          - blog-web
+
+    # 3. Memory and log ceilings, or the isolation only runs one way.
+    #    384M is sized from a live reading on 2026-09-14: MiO's containers used
+    #    314 MiB of 1.9 GiB, with 1.1 GiB available.
+    #    ⚠️ Sized from a FRESHLY STARTED container, not a settled one - MiO
+    #    measured pot-provider at 75 MiB fresh against 17 MiB settled, and a
+    #    ceiling set from the settled figure would have been OOM-killed on
+    #    deploy.
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+    environment:
+      # 5. ⛔ The listen address and the public hostname are separate and look
+      #    mergeable. WebAuthn is especially unforgiving: a passkey is bound to
+      #    the exact hostname that registered it.
+      BLOG_SITE_ADDRESS: ":3000"
+      BLOG_DOMAIN: "blog.yoursite.example"
+      DATABASE_URL: "/data/blog.db"
+      # ⭐ Node does not read the cgroup limit. Without this V8 grows past the
+      # 384M ceiling and the OOM killer takes the container - on a shared box
+      # that risks taking MiO's memory with it.
+      NODE_OPTIONS: "--max-old-space-size=256"
+    env_file:
+      - .env.prod
+
+    volumes:
+      - blog-data:/data
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  blog-data:

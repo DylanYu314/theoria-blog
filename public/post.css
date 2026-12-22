@@ -1,0 +1,949 @@
+/*
+ * ⭐ A real stylesheet, deliberately - not a <style> tag.
+ *
+ * The public CSP will be `style-src 'self'` (Phase 7), and that blocks an inline
+ * <style> element just as surely as it blocks a style= attribute. The admin
+ * layout gets away with <style> because the admin CSP keeps 'unsafe-inline' for
+ * Tiptap and KaTeX; the public side cannot, which is the entire reason
+ * publish.ts converts Shiki's inline styles to classes.
+ *
+ * So: a file, served with a <link>, which 'self' allows.
+ */
+
+/*
+ * ⭐ #233, to ADR-0003's dark amendment. EVERY colour is a token defined HERE, in the
+ * bare :root, and the two dark blocks near the bottom redefine values only.
+ *
+ * ⛔ The amendment is explicit about why: a colour whose only definition sits inside a
+ * media query or a [data-theme] block never applies in the third state — the reader who
+ * has made no explicit choice on a light OS — and the page then renders one theme's text
+ * on the other theme's ground.
+ *
+ * ⚠️ The eleven named palette colours are tokens too, and that is what makes the dark
+ * blocks affordable: eleven value redefinitions rather than eleven whole rules, twice.
+ * The CLASS NAMES do not change, so every post already published is unaffected (§5).
+ */
+:root {
+  --ground: #fdfdfc;
+  --ink: #1c1c1c;
+  --muted: #5c5c5c;
+  --rule: #e6e6e6;
+  --link: #1155cc;
+  --code-bg: #1c1c1c;
+  --code-fg: #e6e6e6;
+  --inline-code-bg: #f1f1ef;
+
+  /* #216's controls. */
+  --field-bg: #ffffff;
+  --field-border: #e6e6e6;
+  --button-bg: #1c1c1c;
+  --button-fg: #fdfdfc;
+
+  /*
+   * ⭐ #260. Surfaces that sit UNDER body text. They were literals, so dark mode kept
+   * the light values under light ink — 1.1:1. ⚠️ Picked, not derived: a callout is a
+   * surface the whole paragraph sits on, so it belongs near the ground, not at the
+   * 4.5:1 edge adjustForContrast() stops at. A test holds every pair to 7:1.
+   */
+  --surface: #f5f5f5;
+  --callout-note-bg: #eff6ff;
+  --callout-warning-bg: #fff7ed;
+  --callout-danger-bg: #fef2f2;
+
+  /*
+   * ⭐ The named palette (§5), light values unchanged. Their dark values are DERIVED by
+   * src/render/contrast.ts and committed below — not hand-picked, so there is one
+   * derivation and one test rather than a formula and a taste that can disagree. A test
+   * re-runs the function against these committed values, the way #148's emoji dataset is
+   * held to its generator.
+   */
+  --tc-red: #b91c1c;
+  --tc-orange: #c2410c;
+  --tc-green: #15803d;
+  --tc-blue: #1d4ed8;
+  --tc-purple: #7e22ce;
+  --tc-grey: #525252;
+
+  --hl-yellow: #fef08a;
+  --hl-green: #bbf7d0;
+  --hl-blue: #bfdbfe;
+  --hl-pink: #fbcfe8;
+  --hl-grey: #e5e5e5;
+}
+
+body {
+  margin: 0;
+  font: 17px/1.7 ui-serif, Georgia, 'Times New Roman', serif;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+.home,
+.post {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.25rem 5rem;
+}
+
+h1 {
+  font-size: 1.9rem;
+  line-height: 1.25;
+  margin: 0 0 0.4rem;
+}
+
+.lede,
+.meta,
+.summary,
+.empty {
+  color: var(--muted);
+}
+
+.meta {
+  font-size: 0.86rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  margin: 0.3rem 0 0;
+}
+
+.summary {
+  font-size: 1.02rem;
+  margin: 0.8rem 0 0;
+}
+
+a {
+  color: var(--link);
+}
+
+/* ---------------------------------------------------------------------------
+   ⭐ #216 - the visitor's navigation and search.
+
+   ⛔ A reader had neither until now. #81 and #82 built the ADMIN's navigation and
+   search; the public side has been a flat list of every published post and nothing
+   else, which at fifty posts is a wall.
+
+   ⚠️ Styled HERE and not in ADMIN_CSS, because the nav only ever appears on public
+   pages - so unlike the callout colours there is no second copy to drift.
+   --------------------------------------------------------------------------- */
+
+/* ⛔ #267. flex-wrap, so a narrow screen puts the theme choice on its own line
+   instead of past the edge. Without it, Home · Archive · Search · RSS and
+   Auto · Light · Dark were 417px on a 390px phone, on every page — no single rule
+   wrong, so only a measurement at phone width could see it. */
+.sitenav {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  align-items: baseline;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.sitenav a {
+  text-decoration: none;
+  color: var(--muted);
+}
+
+/* ⭐ #348. The link to the same page in the other language. */
+.otherlang {
+  margin: 0.4rem 0 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+/*
+ * ⭐ #348. Chinese. The serif a browser falls back to for it is often a thin one made for
+ * print, and slanting or spacing characters out is something the script does not do.
+ */
+body:lang(zh) {
+  font-family: ui-sans-serif, system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  line-height: 1.8;
+}
+:lang(zh) :is(.kicker, .toc h2) {
+  letter-spacing: normal;
+}
+/* Emphasis has to be seen some other way, then. */
+:lang(zh) em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.sitenav a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* ⭐ #217. A post's tags, under its title, and the label over a tag page's name. */
+.posttags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.82rem;
+}
+
+.posttags a {
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+
+.posttags a:hover {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.home .kicker {
+  margin: 0;
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ⭐ #218. "Start here · 3 of 7" over a post read through a folder, and the
+   folders a post is in, under its tags. */
+article.post .infolder,
+article.post .postfolders {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.82rem;
+}
+
+article.post .postfolders {
+  margin: 0.6rem 0 0;
+}
+
+article.post .infolder a,
+article.post .postfolders a {
+  color: var(--link);
+}
+
+/* ⭐ #244. The archive, and the home page's way to it. */
+.home .more { margin-top: 2rem; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.95rem; }
+.archive section { margin-top: 2.5rem; }
+.archive h2 { font-size: 1.4rem; margin: 0 0 0.5rem; }
+.archive h2 .count { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+.archive h3 { font-size: 0.85rem; margin: 1.25rem 0 0.4rem; color: var(--muted);
+  font-family: ui-sans-serif, system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
+.archive ul { list-style: none; margin: 0; padding: 0; }
+.archive li { display: flex; gap: 0.9rem; align-items: baseline; margin: 0.35rem 0; }
+.archive li .date { flex: 0 0 3.5rem; color: var(--muted); font-size: 0.85rem;
+  font-family: ui-sans-serif, system-ui, sans-serif; }
+
+/* ⭐ #305. Browse links, the sort control, and the /tags and /categories lists. */
+.home .ways,
+.sortlinks,
+.taxonomy .count {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.home .ways a,
+.sortlinks a { display: inline-block; margin-right: 1rem; }
+.sortlinks { margin: 1.25rem 0; }
+/* ⚠️ Underlined as well as darker, so which one is on does not rest on colour. */
+.sortlinks a { color: var(--link); text-decoration: none; }
+.sortlinks a[aria-current] { color: var(--ink); text-decoration: underline; }
+.home .kicker a { color: inherit; }
+.taxonomy { list-style: none; margin: 0; padding: 0; }
+.taxonomy li { margin: 0.6rem 0; }
+.archive .bytitle li .date { flex-basis: 5rem; }
+
+/* ⭐ #241. One quiet link to /privacy, under every public page. */
+.sitefooter {
+  max-width: 40rem;
+  margin: 3rem auto 0;
+  padding: 1rem 1.25rem 2rem;
+  border-top: 1px solid var(--rule);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85rem;
+}
+
+.sitefooter a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.sitefooter a:hover {
+  color: var(--ink);
+}
+
+/* ⭐ #233 - the theme control, pushed to the end of the nav so the links stay together. */
+.themechoice {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 0.15rem;
+  align-items: center;
+}
+
+.themechoice button {
+  font: inherit;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.themechoice button:hover { color: var(--ink); }
+
+/* ⚠️ The chosen one reads against the page, so it takes the ink token rather than a
+   literal - otherwise the selected state disappears in one of the two themes. */
+.themechoice button.on {
+  color: var(--ink);
+  border-color: var(--rule);
+  font-weight: 600;
+}
+
+/* ⚠️ The nav sits above the page's own padding, so the top of .home/.post would
+   double it up. Pulled back rather than reduced, so a page with no nav is unchanged. */
+.sitenav + .home,
+.sitenav + .post {
+  padding-top: 1.75rem;
+}
+
+.searchform {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1.5rem 0 2rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ⚠️ Off-screen rather than display:none. The field needs a label a screen reader
+   reads, and the heading above it is not one - but on the page the placeholder says
+   the same thing and a second line of prose is noise. */
+.searchform label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.searchform input[type='search'] {
+  flex: 1 1 14rem;
+  font: inherit;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+  background: var(--field-bg);
+  color: var(--ink);
+}
+
+.searchform button {
+  font: inherit;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--button-bg);
+  border-radius: 8px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  cursor: pointer;
+}
+
+/* --- the post list --- */
+
+ul.posts,
+ol.posts {
+  list-style: none;
+  padding: 0;
+  margin: 2.5rem 0 0;
+}
+
+ul.posts li,
+ol.posts li {
+  padding: 1.6rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+ul.posts h2,
+ol.posts h2 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+ul.posts h2 a,
+ol.posts h2 a {
+  text-decoration: none;
+  color: var(--ink);
+}
+
+ul.posts h2 a:hover,
+ol.posts h2 a:hover {
+  color: var(--link);
+}
+
+/* ⭐ #218. A folder is a queue, so its posts are numbered — in the markup, not a
+   css counter, so the number is in the text a screen reader and a copy-paste get. */
+ol.posts.queue .step {
+  display: inline-block;
+  min-width: 1.6rem;
+  margin-right: 0.5rem;
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- the table of contents --- */
+
+nav.toc {
+  margin: 2.5rem 0;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--rule);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.92rem;
+}
+
+nav.toc h2 {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 0 0 0.6rem;
+}
+
+nav.toc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+nav.toc li[data-level='3'] { padding-left: 1rem; }
+nav.toc li[data-level='4'] { padding-left: 2rem; }
+
+/* --- the post body --- */
+
+.post header {
+  margin-bottom: 2.5rem;
+}
+
+.post footer {
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.prose h2 { font-size: 1.4rem; margin: 2.6rem 0 0.6rem; scroll-margin-top: 1.5rem; }
+.prose h3 { font-size: 1.15rem; margin: 2rem 0 0.5rem; scroll-margin-top: 1.5rem; }
+.prose h4 { font-size: 1.02rem; margin: 1.7rem 0 0.4rem; scroll-margin-top: 1.5rem; }
+
+.prose blockquote {
+  border-left: 3px solid var(--rule);
+  margin: 1.6rem 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+.prose ul,
+.prose ol { padding-left: 1.4rem; }
+
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 2.5rem 0;
+}
+
+.prose code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.88em;
+  background: var(--inline-code-bg);
+  padding: 0.12rem 0.32rem;
+  border-radius: 4px;
+}
+
+.prose pre {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  padding: 1rem 1.1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  background: var(--code-bg);
+  color: var(--code-fg);
+}
+
+.prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/*
+ * ⭐ Shiki token colours.
+ *
+ * publish.ts rewrites Shiki's `style="color:var(--shiki-token-keyword)"` into
+ * `class="sk-token-keyword"` so no inline style reaches the page. These are the
+ * classes that conversion produces - without them, code renders in one colour.
+ *
+ * ⚠️ `skbg-background` and `sk-foreground` are deliberately NOT given colours:
+ * Shiki puts them on the <pre>, and the rule above already sets both. Defining
+ * them again here would mean changing the code background in two places.
+ */
+.sk-token-keyword { color: #c792ea; }
+.sk-token-string { color: #c3e88d; }
+.sk-token-string-expression { color: #c3e88d; }
+.sk-token-constant { color: #f78c6c; }
+.sk-token-function { color: #82aaff; }
+.sk-token-parameter { color: #f78c6c; }
+.sk-token-comment { color: #8a8a8a; font-style: italic; }
+.sk-token-punctuation { color: #89ddff; }
+.sk-token-link { color: #82aaff; text-decoration: underline; }
+
+/* ---------------------------------------------------------------------------
+   ⭐ #233, ADR-0003's amendment A4. THE DARK THEME, IN TWO BLOCKS, and both are
+   necessary because the reader has THREE states, not two.
+
+     - an explicit choice stamps data-theme="dark" or "light" on the root
+     - the default, "follow my system", stamps NOTHING - and that is most readers
+
+   So the media query handles the unstamped state and is guarded with
+   :not([data-theme="light"]), or somebody who chose light on a dark machine would get
+   dark anyway. The attribute block handles an explicit choice and wins in both
+   directions.
+
+   ⛔ THE TWO BLOCKS ARE DUPLICATES, and CSS gives no way to share them: a selector list
+   cannot span a media query. Two copies drift - that is why the callout colours have a
+   drift detector - so a test asserts these two define the SAME tokens with the SAME
+   values, and that neither defines a token the bare :root does not.
+
+   ⚠️ Values only. No rules, no selectors beyond :root. A component styled inside one of
+   these blocks would simply not exist in the other.
+   --------------------------------------------------------------------------- */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --ground: #17171a;
+  --ink: #e8e8e6;
+  --muted: #a0a09c;
+  --rule: #33332f;
+  --link: #8ab4f8;
+  --inline-code-bg: #26262a;
+
+  --field-bg: #1f1f23;
+  --field-border: #33332f;
+  --button-bg: #e8e8e6;
+  --button-fg: #17171a;
+
+  --surface: #222226;
+  --callout-note-bg: #172038;
+  --callout-warning-bg: #2a1e12;
+  --callout-danger-bg: #2c1717;
+
+  /* ⭐ Derived by adjustForContrast() against #17171a - text lightens away from the
+     background, and every one clears 4.5:1. A test re-derives these. */
+  --tc-red: #e34848;
+  --tc-orange: #e44c0e;
+  --tc-green: #189446;
+  --tc-blue: #547be8;
+  --tc-purple: #a65de4;
+  --tc-grey: #808080;
+
+  /* ⚠️ Derived against the dark INK (#e8e8e6), not the background - a highlight IS a
+     background, so it DARKENS. Lightening a pale yellow makes the light text on it less
+     readable and can never clear that pair. */
+  --hl-yellow: #766801;
+  --hl-green: #0e7733;
+  --hl-blue: #0362d9;
+  --hl-pink: #c71178;
+  --hl-grey: #686868;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground: #17171a;
+  --ink: #e8e8e6;
+  --muted: #a0a09c;
+  --rule: #33332f;
+  --link: #8ab4f8;
+  --inline-code-bg: #26262a;
+
+  --field-bg: #1f1f23;
+  --field-border: #33332f;
+  --button-bg: #e8e8e6;
+  --button-fg: #17171a;
+
+  --surface: #222226;
+  --callout-note-bg: #172038;
+  --callout-warning-bg: #2a1e12;
+  --callout-danger-bg: #2c1717;
+
+  /* ⭐ Derived by adjustForContrast() against #17171a - text lightens away from the
+     background, and every one clears 4.5:1. A test re-derives these. */
+  --tc-red: #e34848;
+  --tc-orange: #e44c0e;
+  --tc-green: #189446;
+  --tc-blue: #547be8;
+  --tc-purple: #a65de4;
+  --tc-grey: #808080;
+
+  /* ⚠️ Derived against the dark INK (#e8e8e6), not the background - a highlight IS a
+     background, so it DARKENS. Lightening a pale yellow makes the light text on it less
+     readable and can never clear that pair. */
+  --hl-yellow: #766801;
+  --hl-green: #0e7733;
+  --hl-blue: #0362d9;
+  --hl-pink: #c71178;
+  --hl-grey: #686868;
+}
+
+/* ---------------------------------------------------------------------------
+   ⭐ #121 - the editor's font size, colour, highlight and alignment.
+   These are the classes `inlineStyleToClass()` produces at publish, so the
+   published HTML carries NO style attribute and the public CSP can drop
+   'unsafe-inline' from style-src.
+   ⛔ A class with no rule here renders identically to no class at all, and
+   every test upstream still passes - so tests/editor-styling.test.ts asserts
+   this file defines every class the palettes can produce.
+   --------------------------------------------------------------------------- */
+
+.fs-sm { font-size: 0.875rem; }
+.fs-md { font-size: 1rem; }
+.fs-lg { font-size: 1.25rem; }
+.fs-xl { font-size: 1.5rem; }
+
+.tc-red { color: var(--tc-red); }
+.tc-orange { color: var(--tc-orange); }
+.tc-green { color: var(--tc-green); }
+.tc-blue { color: var(--tc-blue); }
+.tc-purple { color: var(--tc-purple); }
+.tc-grey { color: var(--tc-grey); }
+
+.hl-yellow { background-color: var(--hl-yellow); }
+.hl-green { background-color: var(--hl-green); }
+.hl-blue { background-color: var(--hl-blue); }
+.hl-pink { background-color: var(--hl-pink); }
+.hl-grey { background-color: var(--hl-grey); }
+
+.ta-left { text-align: left; }
+.ta-center { text-align: center; }
+.ta-right { text-align: right; }
+
+/* ---------------------------------------------------------------------------
+   ⭐ #114 - the reading progress bar.
+   ⛔ One rule per 5% bucket, NOT an inline style. A percentage cannot be a
+   class without a rule per value, and an inline style here would put
+   'unsafe-inline' back into the public CSP that §2.4 step 6 exists to remove.
+   --------------------------------------------------------------------------- */
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 10; }
+.progress-bar { height: 100%; background: var(--link); transform-origin: left center;
+  transition: transform .1s linear; }
+
+.progress-bar[data-percent="0"] { transform: scaleX(0.0); }
+.progress-bar[data-percent="5"] { transform: scaleX(0.05); }
+.progress-bar[data-percent="10"] { transform: scaleX(0.1); }
+.progress-bar[data-percent="15"] { transform: scaleX(0.15); }
+.progress-bar[data-percent="20"] { transform: scaleX(0.2); }
+.progress-bar[data-percent="25"] { transform: scaleX(0.25); }
+.progress-bar[data-percent="30"] { transform: scaleX(0.3); }
+.progress-bar[data-percent="35"] { transform: scaleX(0.35); }
+.progress-bar[data-percent="40"] { transform: scaleX(0.4); }
+.progress-bar[data-percent="45"] { transform: scaleX(0.45); }
+.progress-bar[data-percent="50"] { transform: scaleX(0.5); }
+.progress-bar[data-percent="55"] { transform: scaleX(0.55); }
+.progress-bar[data-percent="60"] { transform: scaleX(0.6); }
+.progress-bar[data-percent="65"] { transform: scaleX(0.65); }
+.progress-bar[data-percent="70"] { transform: scaleX(0.7); }
+.progress-bar[data-percent="75"] { transform: scaleX(0.75); }
+.progress-bar[data-percent="80"] { transform: scaleX(0.8); }
+.progress-bar[data-percent="85"] { transform: scaleX(0.85); }
+.progress-bar[data-percent="90"] { transform: scaleX(0.9); }
+.progress-bar[data-percent="95"] { transform: scaleX(0.95); }
+.progress-bar[data-percent="100"] { transform: scaleX(1.0); }
+
+/* ⭐ #286 - share links. Plain links; tokens only. */
+article.post nav.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  align-items: baseline;
+  margin-top: 2.5rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85rem;
+}
+article.post nav.share .share-label { color: var(--muted); }
+article.post nav.share a { color: var(--link); }
+article.post nav.share button {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ⭐ #319 - the banner on a preview link. Tokens only. */
+article.post .preview-banner {
+  margin: 0 0 1.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+/* ⭐ #290 - the like button. Tokens only, so both themes read it. */
+article.post .like {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: center;
+  margin-top: 2.5rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+article.post .like + nav.share { margin-top: 0.75rem; }
+article.post .like button {
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--link);
+  cursor: pointer;
+}
+article.post .like button[aria-pressed="true"] { color: var(--ink); cursor: default; }
+article.post .like .like-count { color: var(--muted); }
+article.post .like .like-error { color: var(--muted); font-size: 0.85rem; }
+
+/* ⭐ #245 - link cards and the YouTube facade. Tokens only, so both themes read it.
+   ⚠️ The thumbnail's box is fixed by aspect-ratio rather than width/height, because
+   a re-hosted picture's size is not known when the html is written — and a box that
+   grows when the picture arrives is layout shift a reader feels. */
+article.post figure.embed { margin: 1.75rem 0; }
+article.post .embed-card,
+article.post .embed-play {
+  display: block;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--surface);
+}
+article.post .embed-card:hover,
+article.post .embed-play:hover { border-color: var(--muted); }
+article.post .embed-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+}
+article.post .embed-text { display: block; padding: 0.8rem 1rem 0.9rem; }
+article.post .embed-title { display: block; font-weight: 600; line-height: 1.35; }
+article.post .embed-desc { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.92rem; }
+article.post .embed-site {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--muted);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8rem;
+}
+article.post .embed-play .embed-title { padding: 0.7rem 1rem; }
+article.post .embed-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 10px;
+}
+article.post p.embed-fallback a { overflow-wrap: anywhere; }
+
+/* ⭐ #114 - copy button on code blocks. */
+article.post pre { position: relative; }
+article.post pre button.copy { position: absolute; top: .4rem; right: .4rem;
+  font: inherit; font-size: .75rem; padding: .15rem .5rem; cursor: pointer;
+  border: 1px solid #555; border-radius: 3px; background: #2a2a2a; color: #eee; }
+
+/* ⭐ #114 - prev/next. */
+/* ⭐ #243. Related posts — tokens, not literals, so both themes read it. */
+article.post .related { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+article.post .related h2 { font-size: .8rem; margin: 0 0 .5rem; color: var(--muted);
+  font-family: ui-sans-serif, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+article.post .related ul { list-style: none; margin: 0; padding: 0; }
+article.post .related li { margin: .35rem 0; }
+
+nav.prevnext { display: flex; justify-content: space-between; gap: 1rem;
+  margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+nav.prevnext a { max-width: 45%; }
+nav.prevnext .dir { display: block; font-size: .8rem; color: var(--muted); }
+
+/* ---------------------------------------------------------------------------
+   ⭐ #122 - callouts, collapsible sections and tables.
+   ⛔ A fixed set of callout kinds, matching CALLOUT_KINDS. An unknown kind
+   renders `callout-whatever` with no rule behind it, which looks exactly like a
+   plain block - so publish rejects it rather than letting it through.
+   --------------------------------------------------------------------------- */
+article.post .callout { border-left: 4px solid; padding: .75rem 1rem; margin: 1.25rem 0;
+  border-radius: 0 4px 4px 0; }
+article.post .callout > :first-child { margin-top: 0; }
+article.post .callout > :last-child { margin-bottom: 0; }
+/* ⭐ #260. The bars are the named palette's own colours, so their dark values are the
+   DERIVED ones; the backgrounds are surface tokens. Both were literals. */
+article.post .callout-note { border-color: var(--tc-blue); background: var(--callout-note-bg); }
+article.post .callout-warning { border-color: var(--tc-orange); background: var(--callout-warning-bg); }
+article.post .callout-danger { border-color: var(--tc-red); background: var(--callout-danger-bg); }
+
+article.post details { margin: 1.25rem 0; border: 1px solid var(--rule); border-radius: 4px;
+  padding: .5rem .75rem; }
+article.post details > summary { cursor: pointer; font-weight: 600; }
+article.post details[open] > summary { margin-bottom: .5rem; }
+
+article.post table { border-collapse: collapse; width: 100%; margin: 1.25rem 0;
+  display: block; overflow-x: auto; }
+/* ⛔ #301. display:block above is what lets a WIDE table scroll inside the post on a
+   phone instead of widening the page - but it makes the <table> an ordinary box, so
+   width:100% sized the box and the real table inside shrank to its content: a
+   four-column table measured 126px wide in a 640px column. The tbody becomes the
+   table instead, and fills the box. Tiptap's renderHTML writes only a tbody (no
+   thead), so this is every row. Measured in Chromium: 640/640 at desktop, 335/335 at
+   375px, and a twelve-column table still scrolls with the page staying 375 wide. */
+article.post table > tbody { display: table; width: 100%; border-collapse: collapse; }
+/* ⚠️ #260. The colour as a separate longhand: jsdom drops a `border` shorthand that
+   contains var() altogether, and the preview test reads a cell's border through jsdom.
+   Browsers accept either; this spelling means the same thing to both. */
+article.post th, article.post td { border: 1px solid; border-color: var(--rule); padding: .4rem .6rem;
+  text-align: left; vertical-align: top; }
+article.post th { background: var(--surface); font-weight: 600; }
+
+/* ---------------------------------------------------------------------------
+   ⭐ #112 - images.
+   ⛔ aspect-ratio from the intrinsic width/height attributes is what stops the
+   page jumping as each image loads. Without it every image is layout shift a
+   reader feels and no test notices.
+   --------------------------------------------------------------------------- */
+article.post .blogimage { margin: 1.75rem 0; }
+article.post .blogimage img { display: block; width: 100%; height: auto;
+  border-radius: 4px; background: var(--surface); }
+article.post .blogimage figcaption { margin-top: .5rem; font-size: .88rem;
+  color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; }
+/* ⚠️ Named widths, never pixels - a pixel width in an attribute is a layout
+   value the stylesheet cannot own. See IMAGE_SIZES. */
+article.post .blogimage-inline { max-width: 20rem; }
+article.post .blogimage-wide { max-width: none; }
+/* ⭐ #354 - any width, one rule for every whole percent of the 40rem column. No inline
+   style may carry it, so it has to be here. In rem, so 30% is not a thumbnail on a
+   phone. src/editor/image-width.ts says what each must be and a test checks them all. */
+article.post .blogimage-w10 { max-width: 4rem; } article.post .blogimage-w11 { max-width: 4.4rem; }
+article.post .blogimage-w12 { max-width: 4.8rem; } article.post .blogimage-w13 { max-width: 5.2rem; }
+article.post .blogimage-w14 { max-width: 5.6rem; } article.post .blogimage-w15 { max-width: 6rem; }
+article.post .blogimage-w16 { max-width: 6.4rem; } article.post .blogimage-w17 { max-width: 6.8rem; }
+article.post .blogimage-w18 { max-width: 7.2rem; } article.post .blogimage-w19 { max-width: 7.6rem; }
+article.post .blogimage-w20 { max-width: 8rem; } article.post .blogimage-w21 { max-width: 8.4rem; }
+article.post .blogimage-w22 { max-width: 8.8rem; } article.post .blogimage-w23 { max-width: 9.2rem; }
+article.post .blogimage-w24 { max-width: 9.6rem; } article.post .blogimage-w25 { max-width: 10rem; }
+article.post .blogimage-w26 { max-width: 10.4rem; } article.post .blogimage-w27 { max-width: 10.8rem; }
+article.post .blogimage-w28 { max-width: 11.2rem; } article.post .blogimage-w29 { max-width: 11.6rem; }
+article.post .blogimage-w30 { max-width: 12rem; } article.post .blogimage-w31 { max-width: 12.4rem; }
+article.post .blogimage-w32 { max-width: 12.8rem; } article.post .blogimage-w33 { max-width: 13.2rem; }
+article.post .blogimage-w34 { max-width: 13.6rem; } article.post .blogimage-w35 { max-width: 14rem; }
+article.post .blogimage-w36 { max-width: 14.4rem; } article.post .blogimage-w37 { max-width: 14.8rem; }
+article.post .blogimage-w38 { max-width: 15.2rem; } article.post .blogimage-w39 { max-width: 15.6rem; }
+article.post .blogimage-w40 { max-width: 16rem; } article.post .blogimage-w41 { max-width: 16.4rem; }
+article.post .blogimage-w42 { max-width: 16.8rem; } article.post .blogimage-w43 { max-width: 17.2rem; }
+article.post .blogimage-w44 { max-width: 17.6rem; } article.post .blogimage-w45 { max-width: 18rem; }
+article.post .blogimage-w46 { max-width: 18.4rem; } article.post .blogimage-w47 { max-width: 18.8rem; }
+article.post .blogimage-w48 { max-width: 19.2rem; } article.post .blogimage-w49 { max-width: 19.6rem; }
+article.post .blogimage-w50 { max-width: 20rem; } article.post .blogimage-w51 { max-width: 20.4rem; }
+article.post .blogimage-w52 { max-width: 20.8rem; } article.post .blogimage-w53 { max-width: 21.2rem; }
+article.post .blogimage-w54 { max-width: 21.6rem; } article.post .blogimage-w55 { max-width: 22rem; }
+article.post .blogimage-w56 { max-width: 22.4rem; } article.post .blogimage-w57 { max-width: 22.8rem; }
+article.post .blogimage-w58 { max-width: 23.2rem; } article.post .blogimage-w59 { max-width: 23.6rem; }
+article.post .blogimage-w60 { max-width: 24rem; } article.post .blogimage-w61 { max-width: 24.4rem; }
+article.post .blogimage-w62 { max-width: 24.8rem; } article.post .blogimage-w63 { max-width: 25.2rem; }
+article.post .blogimage-w64 { max-width: 25.6rem; } article.post .blogimage-w65 { max-width: 26rem; }
+article.post .blogimage-w66 { max-width: 26.4rem; } article.post .blogimage-w67 { max-width: 26.8rem; }
+article.post .blogimage-w68 { max-width: 27.2rem; } article.post .blogimage-w69 { max-width: 27.6rem; }
+article.post .blogimage-w70 { max-width: 28rem; } article.post .blogimage-w71 { max-width: 28.4rem; }
+article.post .blogimage-w72 { max-width: 28.8rem; } article.post .blogimage-w73 { max-width: 29.2rem; }
+article.post .blogimage-w74 { max-width: 29.6rem; } article.post .blogimage-w75 { max-width: 30rem; }
+article.post .blogimage-w76 { max-width: 30.4rem; } article.post .blogimage-w77 { max-width: 30.8rem; }
+article.post .blogimage-w78 { max-width: 31.2rem; } article.post .blogimage-w79 { max-width: 31.6rem; }
+article.post .blogimage-w80 { max-width: 32rem; } article.post .blogimage-w81 { max-width: 32.4rem; }
+article.post .blogimage-w82 { max-width: 32.8rem; } article.post .blogimage-w83 { max-width: 33.2rem; }
+article.post .blogimage-w84 { max-width: 33.6rem; } article.post .blogimage-w85 { max-width: 34rem; }
+article.post .blogimage-w86 { max-width: 34.4rem; } article.post .blogimage-w87 { max-width: 34.8rem; }
+article.post .blogimage-w88 { max-width: 35.2rem; } article.post .blogimage-w89 { max-width: 35.6rem; }
+article.post .blogimage-w90 { max-width: 36rem; } article.post .blogimage-w91 { max-width: 36.4rem; }
+article.post .blogimage-w92 { max-width: 36.8rem; } article.post .blogimage-w93 { max-width: 37.2rem; }
+article.post .blogimage-w94 { max-width: 37.6rem; } article.post .blogimage-w95 { max-width: 38rem; }
+article.post .blogimage-w96 { max-width: 38.4rem; } article.post .blogimage-w97 { max-width: 38.8rem; }
+article.post .blogimage-w98 { max-width: 39.2rem; } article.post .blogimage-w99 { max-width: 39.6rem; }
+article.post .blogimage-w100 { max-width: 40rem; }
+
+/* ⭐ #214. Where the figure sits in the column.
+   ⛔ ONLY OBSERVABLE BELOW FULL WIDTH: inline, or a percent of its own. A full image is width:100% of the column and a
+   wide one breaks out of it, so neither has spare room for a margin to push it into
+   - which is also the fixture warning: a test that aligns a full image passes with
+   these three rules deleted.
+   ⚠️ center is the default because it is what the blog already rendered: an auto
+   margin either side is a no-op for a figure that fills its box.
+   ⛔ These come BEFORE the wide media query below on purpose. That query sets
+   negative side margins to break out of the column, and it has to win - there is
+   nothing to align about an image wider than the text. */
+article.post .blogimage-align-center { margin-left: auto; margin-right: auto; }
+article.post .blogimage-align-left { margin-left: 0; margin-right: auto; }
+article.post .blogimage-align-right { margin-left: auto; margin-right: 0; }
+@media (min-width: 52rem) {
+  /* Wide images break out of the 40rem column, but only where there is room. */
+  article.post .blogimage-wide { margin-left: -6rem; margin-right: -6rem; }
+}
+
+/* ⭐ #240 - the lightbox. Lightbox.tsx makes the images clickable and builds the
+   <dialog>; everything visible about it is here, because the enforcing CSP
+   allows no style= at all.
+   ⚠️ The dialog FILLS the viewport and is transparent, so a click that misses the
+   image and the button lands on the dialog itself, which is how "click outside"
+   closes it. The backdrop is dark in both themes: a photograph reads on black. */
+article.post .blogimage img.zoomable { cursor: zoom-in; }
+article.post .blogimage img.zoomable:focus-visible { outline: 3px solid var(--link);
+  outline-offset: 3px; }
+dialog.lightbox { width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; }
+dialog.lightbox[open] { display: flex; align-items: center; justify-content: center; }
+dialog.lightbox::backdrop { background: rgb(0 0 0 / 88%); }
+dialog.lightbox .lightbox-image { max-width: 94vw; max-height: 90vh; width: auto;
+  height: auto; border-radius: 4px; }
+dialog.lightbox .lightbox-close { position: fixed; top: 1rem; right: 1rem;
+  font: inherit; font-size: .95rem; padding: .4rem .8rem; border-radius: 6px;
+  border: 1px solid #ffffff55; background: #000000aa; color: #ffffff; cursor: pointer; }
+dialog.lightbox .lightbox-close:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------------
+   ⭐ #123 - maths.
+   ⛔ There is no KaTeX stylesheet and no KaTeX font here, deliberately. KaTeX
+   renders to MathML, which the browser lays out natively - so a reader's
+   browser makes ZERO third-party requests, and §2.7's `style-src 'self'` holds
+   because no inline style is produced at all.
+   --------------------------------------------------------------------------- */
+article.post .katex { font-size: 1.05em; }
+article.post math[display="block"] { display: block; margin: 1.25rem 0; text-align: center; }
+/* ⚠️ A formula KaTeX could not parse renders as its source, marked. Visible and
+   attributable beats an empty space that reads as a bug in the blog. */
+article.post .math-error,
+/* ⭐ KaTeX marks a bad expression with `class="katex-error"` AND
+   `style="color:#cc0000"`. The inline style is stripped by the publish pipeline
+   - correctly - which removed the ONLY visual signal and left a broken formula
+   looking like ordinary prose. That is the silently-lossy editor #69 is about,
+   so the class carries the styling instead. */
+article.post .katex-error { color: var(--tc-red); border-bottom: 1px dotted var(--tc-red);
+  font-family: ui-monospace, monospace; }

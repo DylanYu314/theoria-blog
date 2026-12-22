@@ -1,0 +1,264 @@
+name: image
+
+on:
+  push:
+    branches: [main]
+    # Same denylist as ci.yml. A docs-only change cannot alter the image, so
+    # building one would spend Actions minutes to produce an identical layer.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.gitignore'
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        run: |
+          # ⛔ Docker requires the repository part of a tag to be lowercase, and
+          # github.repository may have capitals in it. Lowercased once here so
+          # the tags, the smoke test and the attestation cannot disagree.
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # ⛔ ONLY the immutable sha tag here. `:latest` is applied at the end
+          # of this job, and only if the health check and both guards passed -
+          # see the step "tag :latest, now that everything has passed".
+          #
+          # It used to be tagged here, which meant `:latest` pointed at an
+          # image before anything had verified it. Harmless while deploying was
+          # a human reading a red workflow; a deployer that pulls `:latest`
+          # removes that human, and would roll out a build that failed its own
+          # guards. Issue #59.
+          tags: ${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.sha_short }}
+          build-args: |
+            GIT_SHA=${{ steps.meta.outputs.sha_short }}
+            BUILT_AT=${{ steps.meta.outputs.built_at }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ⛔ Verify by fetching the artefact, never by reading an exit code. This
+      # runs the image that was just pushed and asserts /api/health reports the
+      # SHA it was built from - "the build succeeded" is not "the image works".
+      - name: run the pushed image and check its health
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.sha_short }}
+          EXPECTED: ${{ steps.meta.outputs.sha_short }}
+        run: |
+          set -euo pipefail
+          docker run -d --name probe -p 3000:3000 -e DATABASE_URL=/data/blog.db "$IMAGE"
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3000/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          BODY=$(curl -s http://127.0.0.1:3000/api/health)
+          echo "$BODY"
+          GOT=$(echo "$BODY" | jq -r .commit)
+          # ⛔ "unknown" means the image was built by something other than this
+          # workflow. Checked explicitly so the message says which failure it is.
+          if [ "$GOT" = "unknown" ]; then
+            echo "::error::commit is 'unknown' - the image was not built by this workflow"
+            docker logs probe || true
+            exit 1
+          fi
+          if [ "$GOT" != "$EXPECTED" ]; then
+            echo "::error::health reported commit '$GOT', expected '$EXPECTED'"
+            docker logs probe || true
+            exit 1
+          fi
+          # The control: a response that parsed and matched is only meaningful
+          # if the body was really JSON from our route. dbWritable is a field
+          # only this handler emits.
+          if [ "$(echo "$BODY" | jq -r 'has("dbWritable")')" != "true" ]; then
+            echo "::error::response did not come from the health route"
+            exit 1
+          fi
+          # Now that the entrypoint applies migrations (#7), a degraded image is
+          # a real failure rather than an expected state. `curl -f` above also
+          # requires 200, since health answers 503 while degraded.
+          if [ "$(echo "$BODY" | jq -r .status)" != "ok" ]; then
+            echo "::error::image is not healthy: $BODY"
+            docker logs probe || true
+            exit 1
+          fi
+          # ⛔ Migrations must have actually run. An image that reports ok with
+          # pending migrations would mean the entrypoint was skipped.
+          if [ "$(echo "$BODY" | jq -r .migrations.pending)" != "0" ]; then
+            echo "::error::migrations still pending: $BODY"
+            exit 1
+          fi
+          echo "image is healthy; leaving it running for guard 1"
+
+      # ⭐ GUARD 1 - publish-without-rebuild. THE headline guard, and the gate:
+      # no later phase starts until this is green. See src/guards/.
+      #
+      # ⚠️ It runs HERE, against the container that was just pushed, because a
+      # measurement is only valid in the environment it was taken in. The
+      # no-rebuild property depends on the image - on `next build` having
+      # produced no frozen routes - and a dev server will happily serve a route
+      # the production build would have baked.
+      #
+      # ⛔ It reuses the container the health check already started, so this
+      # costs seconds rather than another build. CI costs money.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: guard 1 - publishing must not rebuild or restart anything
+        run: |
+          set -euo pipefail
+
+          # A session, minted directly in the container's database.
+          #
+          # ⛔ Deliberately NOT a back door shipped in the image. The guard's job
+          # is to prove publishing does not rebuild; guard 2 proves the routes
+          # are guarded. Baking a token-for-tests into the production image to
+          # save three lines here would weaken exactly what guard 2 measures.
+          TOKEN=$(docker exec probe node -e "
+            const c=require('crypto');
+            const D=require('/app/node_modules/better-sqlite3');
+            const db=new D('/data/blog.db');
+            const t=c.randomBytes(32).toString('base64url');
+            const h=c.createHash('sha256').update(t).digest('hex');
+            const n=Math.floor(Date.now()/1000);
+            db.prepare('INSERT INTO sessions (id,token_hash,scope,elevated_until,expires_at,last_seen_at,created_at) VALUES (?,?,?,?,?,?,?)')
+              .run('guard1-'+n, h, 'full', n+600, n+3600, n, n);
+            console.log(t);")
+
+          if [ -z "$TOKEN" ]; then
+            echo "::error::could not mint a session inside the container"
+            docker logs probe || true
+            exit 1
+          fi
+
+          BASE_URL=http://127.0.0.1:3000 SESSION_TOKEN="$TOKEN" \
+            npx tsx src/guards/cli-publish-without-rebuild.ts
+
+      # ⭐ GUARD 2 - admin-routes-are-guarded. Two halves, run together against
+      # ONE enumeration, because both halves passing separately is not the join
+      # passing - and two separately-green files are exactly that failure
+      # wearing a disguise.
+      #
+      # ⚠️ Runs against the same container, after guard 1. Guard 1 published two
+      # posts through the admin API, so by now the routes have been exercised
+      # for real as well as probed.
+      - name: guard 2 - every admin route refuses an unauthenticated request
+        run: BASE_URL=http://127.0.0.1:3000 npx tsx src/guards/cli-admin-routes.ts
+
+      # ⭐ GUARD 3 - privacy-policy (#241). Every host a reader's browser is sent to,
+      # read off the pages this container SERVES - the layout, Next's script and
+      # preload tags, the stylesheets - must be allowed and named by /privacy. The
+      # post-body half runs in vitest over renderPost's output.
+      #
+      # ⚠️ After guard 1, so the posts it published are in the sitemap and scanned.
+      - name: guard 3 - a reader's browser is sent nowhere the privacy policy does not name
+        run: |
+          set -euo pipefail
+          # ⭐ #348. A Chinese version of what guard 1 published, marked as read, so the /zh
+          # pages are scanned too. Written straight into this throwaway container's database.
+          docker exec probe node -e "
+            const D=require('/app/node_modules/better-sqlite3');
+            const db=new D('/data/blog.db');
+            const en=db.prepare(\"SELECT t.* FROM post_translations t JOIN posts p ON p.id=t.post_id WHERE t.locale='en' AND p.status='published' LIMIT 1\").get();
+            const zh={...en,id:'guard3-zh',locale:'zh',translation_status:'reviewed'};
+            const c=Object.keys(zh);
+            db.prepare('INSERT INTO post_translations ('+c.join(',')+') VALUES ('+c.map(()=>'?').join(',')+')').run(Object.values(zh));"
+          EXPECT_CHINESE=1 BASE_URL=http://127.0.0.1:3000 npx tsx src/guards/cli-privacy.ts
+
+      # ⭐ #225 - the security headers, against the same container.
+      #
+      # ⛔ NOT one of the plan's four numbered guards; Part 9 defines 1 to 4 and guard 3
+      # is Phase 3's privacy policy. It runs here for the reason the guards do: a header
+      # is a property of a RESPONSE, and a next.config.ts entry proves nothing about
+      # what the container sends. The #199 lesson - right code, runtime rewrote it.
+      #
+      # ⚠️ Probes six paths OUTSIDE src/proxy.ts's matcher on purpose. The policy lives
+      # in next.config.ts precisely because that matcher is a list that fails OPEN, and
+      # a probe set of / and /posts/x would pass identically either way.
+      - name: the security headers are on every response, not just the listed ones
+        run: BASE_URL=http://127.0.0.1:3000 npx tsx src/guards/cli-security-headers.ts
+
+      - name: stop the probe container
+        if: always()
+        run: docker rm -f probe || true
+
+      # ⭐ `:latest` means "passed everything", because that is what anything
+      # downstream reads it as - including the droplet's auto-deploy timer
+      # (#60), which pulls this tag and has no other way to know.
+      #
+      # ⛔ NO `if: always()` here. A step that tags regardless of failure would
+      # reintroduce the exact bug this fixes, in a form that looks deliberate.
+      # Default behaviour - run only if every previous step succeeded - is the
+      # whole mechanism.
+      #
+      # imagetools re-tags the existing manifest; it does not rebuild, so the
+      # digest behind :latest is byte-identical to the one just tested.
+      - name: tag :latest, now that everything has passed
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create \
+            --tag ${{ steps.meta.outputs.image }}:latest \
+            ${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.sha_short }}
+          echo "::notice::tagged :latest -> sha-${{ steps.meta.outputs.sha_short }} after health, guard 1, guard 2, guard 3 and the security headers"
+
+          # ⛔ Verify by fetching the artefact, never by reading an exit code.
+          LATEST=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' ${{ steps.meta.outputs.image }}:latest)
+          TESTED=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' ${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.sha_short }})
+          echo "latest=$LATEST tested=$TESTED"
+          if [ "$LATEST" != "$TESTED" ]; then
+            echo "::error::':latest' does not point at the image that was tested"
+            exit 1
+          fi
+
+      # ⚠️ Build provenance is not available for user-owned PRIVATE repositories
+      # on the free plan, so this is skipped until Phase 7 makes a public tree.
+      # Conditional rather than deleted, so it turns itself back on instead of
+      # being something I have to remember to re-add.
+      #
+      # ⚠️ A skipped step looks identical to a passing one in the run list, so
+      # the step below says out loud which happened.
+      - name: note whether provenance will be attested
+        run: |
+          if [ "${{ github.event.repository.private }}" = "true" ]; then
+            echo "::notice::provenance attestation SKIPPED - unavailable on a private user repo (issue #19)"
+          else
+            echo "::notice::provenance attestation will run"
+          fi
+
+      - uses: actions/attest-build-provenance@v3
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-name: ${{ steps.meta.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true

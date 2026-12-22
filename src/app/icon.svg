@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Your Name's Blog">
+  <!--
+    ⚠️ An SVG favicon, not a .ico, on purpose: one file, no binary blob in the
+    repo, and it can answer prefers-color-scheme. Safari is the laggard and
+    falls back to no icon rather than a broken one.
+
+    The mark is a D formed by a page edge - the site is a blog, and the letter
+    is the only part anyone sees at 16px.
+  -->
+  <style>
+    .bg { fill: #1c1c1c; }
+    .fg { fill: #fdfdfc; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #fdfdfc; }
+      .fg { fill: #17171a; }
+    }
+  </style>
+  <rect class="bg" width="64" height="64" rx="14" />
+  <path class="fg" d="M20 16h13c10.5 0 17 6.2 17 16s-6.5 16-17 16H20V16zm9 8v16h3.6c5.6 0 9-3 9-8s-3.4-8-9-8H29z" />
+</svg>

@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    # ⚠️ paths-ignore is a DENYLIST, never an allowlist. An allowlist silently
+    # gives no CI at all to anything nobody remembered to list.
+    #
+    # ⛔ Never add the privacy policy page here: guard 3 would go blind in
+    # exactly the direction it exists to cover. Only things that cannot change
+    # behaviour belong in this list.
+    paths-ignore: &docs_only
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.gitignore'
+  pull_request:
+    paths-ignore: *docs_only
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci` installs exactly what the lockfile pins. `npm install` would
+      # crash here on npm 10 - see ADR-0002.
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+
+      # ⭐ GUARD 6, first half (#380). Every variable in .env.prod.example gets a fake, so the
+      # build below has something to leak. The second half looks for them.
+      - name: guard 6 - build with a fake in every secret
+        run: npm run -s guard:secrets -- --fakes >> "$GITHUB_ENV"
+
+      # ⭐ THE NO-BAKED-CONTENT TEST. DATABASE_URL is deliberately unset: if any
+      # route reads the database at build time, this step fails. It is one step
+      # and it is the whole guarantee behind ADR-0001 - that publishing a post
+      # never needs a rebuild.
+      - name: next build with DATABASE_URL unset
+        run: npm run build
+        env:
+          GIT_SHA: ${{ github.sha }}
+
+      # ⭐ GUARD 5 (#101). The dev sign-in route signs a browser in with no
+      # authentication; it is safe only because `next build` never registers it.
+      # This reads the manifest the build above just wrote, so it asserts on the
+      # artefact rather than on pageExtensions or on a comment.
+      #
+      # ⛔ It fails if it finds no dev route files to look for, or if the
+      # manifest is too small to be real - "found nothing" has to mean something
+      # looked.
+      - name: guard 5 - no dev-only route in the build
+        run: npm run guard:dev-routes
+
+      # ⛔ The media host's fake has to be FOUND: it belongs in the CSP. Without that,
+      # "found none" would also be what a build made without the fakes says.
+      - name: guard 6 - no secret is in what was built
+        run: npm run guard:secrets
